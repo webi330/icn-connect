@@ -354,8 +354,14 @@ def run_sync(cfg):
         ds = d.strftime("%Y%m%d")
         entry = cache.get(ds)
         age_min = None
+        if entry is not None and not (isinstance(entry, dict) and "at" in entry and isinstance(entry.get("flights"), list)):
+            entry = None                                   # 예전 형식이거나 깨진 캐시는 버리고 새로 받습니다
+            cache.pop(ds, None)
         if entry:
-            age_min = (now - datetime.strptime(entry["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
+            try:
+                age_min = (now - datetime.strptime(entry["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
+            except ValueError:
+                entry, age_min = None, None
         need = (d == today) or entry is None or age_min >= refresh_min
         if need:
             try:
