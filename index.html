@@ -538,14 +538,14 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 <div class="util">
   <div class="wrap">
     <span>ICNACS</span>
-    <span class="meta" id="updated">갱신 전</span>
+    <span class="meta" id="updated">Not updated yet</span>
   </div>
 </div>
 
 <header class="top">
   <div class="wrap">
     <div class="brand"><i aria-hidden="true"></i>ICN CONNECT</div>
-    <nav class="nav" aria-label="주 메뉴">
+    <nav class="nav" aria-label="Main menu">
       <a href="#gate" data-view="gate" aria-current="page">Gate Planner</a>
       <a href="#connection" data-view="connection">Connection Planner</a>
       <a href="#gate2" data-view="gate2">Gate Planner ver2</a>
@@ -554,7 +554,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 </header>
 
 <div class="notice" role="note">
-  <div class="wrap">현재 화면의 게이트 점유 데이터는 디자인 확인용 샘플입니다. API 연결 후 실제 운항 정보로 바뀝니다.</div>
+  <div class="wrap">The gate occupancy data on this screen is a design sample. It will be replaced with actual flight information once the API is connected.</div>
 </div>
 
 <div id="viewGate">
@@ -577,7 +577,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
       </div>
     </div>
 
-    <form class="controls" id="controls" aria-label="조회 조건">
+    <form class="controls" id="controls" aria-label="Search options">
       <div class="field f-search">
         <label for="q">Search the flight by reg number, flight number, destination</label>
         <input type="search" id="q" placeholder="e.g. HL7612, KE652, BKK" autocomplete="off">
@@ -611,7 +611,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
           <span><i class="sw single"></i>Tow in/out A/C (ATA+40mins, ETD-80mins)</span>
         </div>
       </header>
-      <div class="gantt" id="gantt" tabindex="0" aria-label="T2 게이트별 점유 현황 차트. 방향키로 스크롤합니다."></div>
+      <div class="gantt" id="gantt" tabindex="0" aria-label="T2 gate occupancy chart. Scroll with the arrow keys."></div>
     </section>
 
 
@@ -749,8 +749,8 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 
 <footer>
   <div class="wrap">
-    <span>내부 사용 전용</span>
-    <span>공공데이터포털(data.go.kr) 제공 데이터를 활용합니다.</span>
+    <span>Internal use only</span>
+    <span>Uses data provided by the Public Data Portal (data.go.kr).</span>
   </div>
 </footer>
 
@@ -774,8 +774,8 @@ A350_1000.forEach(code => { const g = code.replace(/[A-Z]+$/, ""); (gateCap[g] =
 function gateCell(g) {
   const c = gateCap[g];
   if (!c) return `<div class="g-gate">${g}</div>`;
-  const tip = [c.a359 ? "A350-900 주기 가능" : "", c.a35k ? "A350-1000 주기 가능" : "", c.sfx ? `${g}${c.sfx} 주기장 기준` : ""].filter(Boolean).join(", ");
-  return `<div class="g-gate cap" title="${tip}"><span>${g}</span>${c.sfx ? `<sup>${c.sfx}</sup>` : ""}${c.a35k ? `<b class="star" aria-label="A350-1000 주기 가능">*</b>` : ""}</div>`;
+  const tip = [c.a359 ? "A350-900 stand available" : "", c.a35k ? "A350-1000 stand available" : "", c.sfx ? `${g}${c.sfx} stand basis` : ""].filter(Boolean).join(", ");
+  return `<div class="g-gate cap" title="${tip}"><span>${g}</span>${c.sfx ? `<sup>${c.sfx}</sup>` : ""}${c.a35k ? `<b class="star" aria-label="A350-1000 stand available">*</b>` : ""}</div>`;
 }
 const GATES = GATE_RANGES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i)));
 const DAY = 1440;          // 하루 분
@@ -946,8 +946,8 @@ function loadDataFile() {
     const s = document.createElement("script");
     s.charset = "utf-8";
     s.src = `${CONFIG.dataFile}?t=${Date.now()}`;
-    s.onload = () => { s.remove(); window.ICN_DATA ? resolve(window.ICN_DATA) : reject(new Error("데이터 파일이 비어 있습니다.")); };
-    s.onerror = () => { s.remove(); reject(new Error("데이터 파일(data.js)을 찾을 수 없습니다.")); };
+    s.onload = () => { s.remove(); window.ICN_DATA ? resolve(window.ICN_DATA) : reject(new Error("The data file is empty.")); };
+    s.onerror = () => { s.remove(); reject(new Error("The data file (data.js) was not found.")); };
     document.head.appendChild(s);
   });
 }
@@ -1003,7 +1003,7 @@ const gantt = $("#gantt"), tip = $("#tip");
 function fmt(m) {
   if (m == null) return "—";
   let suf = "";
-  if (m >= DAY) { m -= DAY; suf = " (익일)"; } else if (m < 0) { m += DAY; suf = " (전일)"; }
+  if (m >= DAY) { m -= DAY; suf = " (+1)"; } else if (m < 0) { m += DAY; suf = " (-1)"; }
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${suf}`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1096,7 +1096,7 @@ function airlineClass(it) {
   return AIRLINE_CLASS[f] || "al-oth";
 }
 
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dayLabelAt(m) {
   const [y, mo, d] = localToday().split("-").map(Number);
   const dt = new Date(y, mo - 1, d + Math.floor(m / 1440));
@@ -1147,10 +1147,10 @@ function renderChart() {
     laneEnd[k] = it._e; it.ulane = k;
   });
   const unH = Math.max(1, laneEnd.length) * 30 + 6;
-  rows += `<div class="g-row un" style="height:${unH}px"><div class="g-gate un"><span>미배정</span><small>오늘 ${un.length}건</small></div><div class="g-track">${un.map(barHtml).join("")}</div></div>`;
+  rows += `<div class="g-row un" style="height:${unH}px"><div class="g-gate un"><span>Unassigned</span><small>Today ${un.length}</small></div><div class="g-track">${un.map(barHtml).join("")}</div></div>`;
 
   gantt.innerHTML = `<div class="g-inner">
-    <div class="g-head"><div class="g-corner"><b>게이트</b>눈금 5분</div><div class="g-axis">${ticks}${labels}${flag}</div></div>
+    <div class="g-head"><div class="g-corner"><b>Gate</b>5-min ticks</div><div class="g-axis">${ticks}${labels}${flag}</div></div>
     ${rows}
     ${daylines}
     <div class="nowline" style="left:calc(var(--gw) + ${nowX}px)"></div>
@@ -1173,7 +1173,7 @@ function barHtml(it) {
   const hay = [it.reg, it.type, it.arr && it.arr.flight, it.dep && it.dep.flight, it.arr && it.arr.apt, it.dep && it.dep.apt, it.arr && CITY[it.arr.apt], it.dep && CITY[it.dep.apt]].filter(Boolean).join(" ").toLowerCase().replace(/\s+/g, " ");
   let tail = "";
   if (it.st === "active" && state.now > s && state.now < e) tail = `<i class="tail" style="left:${((state.now - s) / STEP) * u}px"></i>`;
-  const label = `${it.reg} ${it.type}, 게이트 ${it.gate || "미배정"}, ${fmt(it._s)}부터 ${fmt(it._e)}까지`;
+  const label = `${it.reg} ${it.type}, gate ${it.gate || "unassigned"}, ${fmt(it._s)} to ${fmt(it._e)}`;
   const top = un ? `;top:${2 + it.ulane * 30}px` : "";
   const cxs = v2On() ? v2Conn(it) : null;
   const anns = v2On() ? v2Ann(it) : [];
@@ -1189,34 +1189,34 @@ function applySearch() {
   const q = state.q.trim().toLowerCase();
   let hits = 0;
   gantt.querySelectorAll(".bar").forEach(b => { const m = !q || b.dataset.hay.includes(q); b.classList.toggle("dim", !m); if (q && m) hits++; });
-  $("#hitsInline").textContent = q ? ` 검색 결과 ${hits}건` : "";
+  $("#hitsInline").textContent = q ? ` ${hits} result${hits === 1 ? "" : "s"}` : "";
 }
 
 /* 툴팁 */
 function legRow(label, leg) {
-  const d = x => { const v = x - leg.sched; return `<em class="${v >= 15 ? "bad" : ""}">${v > 0 ? "+" : ""}${v}분</em>`; };
-  const name = CITY[leg.apt] ? `${CITY[leg.apt]} (${leg.apt})` : leg.apt;
-  return `<tr><th scope="row">${label}<div>${leg.flight}</div><small>${label === "도착" ? name + " → ICN" : "ICN → " + name}</small></th>
+  const d = x => { const v = x - leg.sched; return `<em class="${v >= 15 ? "bad" : ""}">${v > 0 ? "+" : ""}${v} min</em>`; };
+  const name = leg.apt;
+  return `<tr><th scope="row">${label}<div>${leg.flight}</div><small>${label === "Arrival" ? name + " → ICN" : "ICN → " + name}</small></th>
     <td>${fmt(leg.sched)}</td>
-    ${leg.est != null ? `<td>${fmt(leg.est)}${d(leg.est)}</td>` : `<td class="none">변경 없음</td>`}
-    ${leg.actual != null ? `<td>${fmt(leg.actual)}${d(leg.actual)}</td>` : `<td class="none">미반영</td>`}</tr>`;
+    ${leg.est != null ? `<td>${fmt(leg.est)}${d(leg.est)}</td>` : `<td class="none">No change</td>`}
+    ${leg.actual != null ? `<td>${fmt(leg.actual)}${d(leg.actual)}</td>` : `<td class="none">Not yet</td>`}</tr>`;
 }
 function tipHtml(it) {
   const tl = p => it.arr && it.dep ? `${p}A / ${p}D` : `${p}${it.arr ? "A" : "D"}`;       // STA/STD, ETA/ETD, ATA/ATD (도착만, 출발만, 둘 다에 맞춰 표시)
-  const st = { done: "출발 완료", active: "점유 중", plan: "예정" }[it.st];
+  const st = { done: "Departed", active: "Occupied", plan: "Planned" }[it.st];
   const kindNote = it.arr && it.dep ? ""
     : it.towed ? (it.arr
-      ? `같은 항공기의 출발편이 있지만 그 사이에 다른 항공기가 배정되어 견인된 것으로 보고, 도착 시각부터 ${RULES.arrHold}분으로 표시합니다.`
-      : `같은 항공기의 도착편이 있지만 그 사이에 다른 항공기가 배정되어 견인되었다가 돌아온 것으로 보고, 출발 시각 ${RULES.depHold}분 전부터로 표시합니다.`)
+      ? `The same aircraft has a departure, but another aircraft is assigned in between, so it is treated as towed. Shown for ${RULES.arrHold} min from arrival.`
+      : `The same aircraft has an arrival, but another aircraft is assigned in between, so it is treated as towed out and back. Shown from ${RULES.depHold} min before departure.`)
     : !it.gate ? ""
-    : it.arr ? `같은 등록기호의 출발편이 이 게이트에 없어 도착 시각부터 ${RULES.arrHold}분으로 표시합니다.`
-    : `같은 등록기호의 도착편이 이 게이트에 없어 출발 시각 ${RULES.depHold}분 전부터로 표시합니다.`;
+    : it.arr ? `No departure of the same registration at this gate. Shown for ${RULES.arrHold} min from arrival.`
+    : `No arrival of the same registration at this gate. Shown from ${RULES.depHold} min before departure.`;
   return `<div class="t-head"><b>${esc(it.reg)}</b><span>${esc(it.type)}<span class="chip ${it.st}">${st}</span></span></div>
-    <div class="t-meta">게이트 ${it.gate || "미배정"} 점유 ${fmt(it._s)} ~ ${fmt(it._e)} (${it._e - it._s}분)</div>
-    <table><thead><tr><th></th><th>${tl("ST")}</th><th>${tl("ET")}</th><th>${tl("AT")}</th></tr></thead><tbody>${it.arr ? legRow("도착", it.arr) : ""}${it.dep ? legRow("출발", it.dep) : ""}</tbody></table>
+    <div class="t-meta">Gate ${it.gate || "unassigned"} occupied ${fmt(it._s)} ~ ${fmt(it._e)} (${it._e - it._s} min)</div>
+    <table><thead><tr><th></th><th>${tl("ST")}</th><th>${tl("ET")}</th><th>${tl("AT")}</th></tr></thead><tbody>${it.arr ? legRow("Arrival", it.arr) : ""}${it.dep ? legRow("Departure", it.dep) : ""}</tbody></table>
     ${kindNote ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">${kindNote}</div>` : ""}
-    ${!it.gate ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">게이트가 아직 배정되지 않은 항공편입니다.</div>` : ""}
-    ${it.conflict ? `<div class="t-warn">같은 게이트의 앞뒤 항공기와 점유 시간이 겹칩니다.</div>` : ""}
+    ${!it.gate ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">This flight has no gate assigned yet.</div>` : ""}
+    ${it.conflict ? `<div class="t-warn">Overlaps with the aircraft before or after at the same gate.</div>` : ""}
     ${v2Tip(it)}
     <div class="t-foot">ETA is based on EBIT in IIS. ATA/ATD are based on ABIT/ABOT in IIS.</div>`;
 }
@@ -1287,7 +1287,7 @@ async function load(first) {
     
     if (!$("#viewConn").hidden && cb.records.length) cbRender();
   } catch (err) {
-    gantt.innerHTML = `<div class="empty">게이트 데이터를 불러오지 못했습니다. ${esc(err.message || "")} 연결 상태를 확인한 뒤 다시 조회해 주세요.</div>`;
+    gantt.innerHTML = `<div class="empty">Could not load the gate data. ${esc(err.message || "")} Please check the connection and try again.</div>`;
   }
 }
 
