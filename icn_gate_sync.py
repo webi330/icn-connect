@@ -306,6 +306,7 @@ def run_sync(cfg):
     ahead = cfg.getint("filter", "days_ahead", fallback=1)
     refresh_min = cfg.getint("limits", "neighbor_refresh_min", fallback=180)    # 어제, 내일 데이터는 이 간격(분)마다만 다시 받음
     stale_max = cfg.getint("limits", "stale_max_min", fallback=30)               # 오늘 데이터 갱신에 실패했을 때 이전 값을 쓸 수 있는 최대 시간(분)
+    fresh_min = cfg.getint("limits", "skip_if_fresh_min", fallback=4)            # 방금 받은 값이 이 시간(분) 안이면 다시 부르지 않음 (실행 요청이 겹쳐도 호출이 두 배가 되지 않게)
     ops = {"ARR": cfg.get("api", "arrivals_op"), "DEP": cfg.get("api", "departures_op")}
     now = datetime.now()
     today = now.date()
@@ -318,27 +319,31 @@ def run_sync(cfg):
     stamp = now.strftime("%Y-%m-%dT%H:%M:%S")
     age = lambda got: (now - datetime.strptime(got["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
 
-    flights, today_at, unusable, problems = [], [], [], []
+    flights, today_at, unusable, problems, skipped = [], [], [], [], []
     for d in dates:
         ds = d.strftime("%Y%m%d")
         is_today = d == today
         entry = cache.setdefault(ds, {})
         for direction in ("ARR", "DEP"):
             got = entry.get(direction)
-            if is_today or got is None or age(got) >= refresh_min:
+            failed = False
+            if got is None or age(got) >= (fresh_min if is_today else refresh_min):
                 try:
                     rows = fetch_day(cfg, budget, ops[direction], ds)
                     got = entry[direction] = {"at": stamp, "flights": normalize(rows, direction, cfg)}
                 except (ApiError, BudgetExceeded) as e:
+                    failed = True
                     problems.append("%s %s: %s" % (ds, direction, e))
                     log("%s %s 갱신 실패: %s" % (ds, direction, e))
+            elif is_today:
+                skipped.append(direction)
             if got is None or (is_today and age(got) > stale_max):
                 if is_today:
                     unusable.append("%s %s" % (ds, direction))
                 continue
             if is_today:
                 today_at.append(got["at"])
-                if got["at"] != stamp:
+                if failed:
                     log("%s 갱신에 실패해서 %d분 전 값을 사용합니다." % ("도착" if direction == "ARR" else "출발", age(got)))
             flights += got["flights"]
 
@@ -361,6 +366,8 @@ def run_sync(cfg):
     }
     write_data_js(out_path(cfg), payload)
     save_state(state)
+    if skipped:
+        log("방금 받은 값이 있어서 %s 조회는 이번에 건너뜁니다. (%d분 이내)" % ("도착, 출발" if len(skipped) == 2 else ("도착" if skipped[0] == "ARR" else "출발"), fresh_min))
     no_reg = sum(1 for f in flights if not f["reg"])
     no_gate = sum(1 for f in flights if not f["gate"])
     log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건), 오늘 호출 %d/%d회%s" % (len(flights), no_reg, no_gate, budget.calls, budget.limit, " (일부 갱신 실패)" if problems else ""))
