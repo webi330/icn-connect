@@ -133,14 +133,21 @@ def call_api(cfg, op, params):
     url = "%s/%s?%s" % (base, op, urllib.parse.urlencode(q, quote_via=urllib.parse.quote))
     req = urllib.request.Request(url, headers={"User-Agent": "icn-connect-sync/1.0", "Accept": "application/json"})
     timeout = cfg.getint("api", "timeout_sec", fallback=20)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            text = r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        body = e.read()[:300].decode("utf-8", "replace")
-        raise ApiError("HTTP %s %s" % (e.code, mask(body, key)))
-    except urllib.error.URLError as e:
-        raise ApiError("접속 실패: %s" % mask(str(e.reason), key))
+    text = None
+    for attempt in range(1, 4):                      # 느린 응답(timeout)이나 일시 오류는 최대 3번까지 다시 시도합니다
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                text = r.read().decode("utf-8", "replace")
+            break
+        except urllib.error.HTTPError as e:
+            body = e.read()[:300].decode("utf-8", "replace")
+            if e.code >= 500 and attempt < 3:
+                time.sleep(3 * attempt); continue
+            raise ApiError("HTTP %s %s" % (e.code, mask(body, key)))
+        except (urllib.error.URLError, TimeoutError, OSError) as e:      # 읽기 시간 초과(socket.timeout)도 여기로 들어옵니다
+            if attempt < 3:
+                time.sleep(3 * attempt); continue
+            raise ApiError("접속 실패(3회 시도): %s" % mask(str(getattr(e, "reason", e)), key))
     try:
         data = json.loads(text)
     except ValueError:
@@ -350,6 +357,7 @@ def run_sync(cfg):
             del cache[k]
 
     flights = []
+    stale_at = None
     for d in dates:
         ds = d.strftime("%Y%m%d")
         entry = cache.get(ds)
@@ -371,10 +379,12 @@ def run_sync(cfg):
                 cache[ds] = {"at": now.strftime("%Y-%m-%dT%H:%M:%S"), "flights": day}
                 entry = cache[ds]
             except (ApiError, BudgetExceeded) as e:
-                if d == today:
+                if d == today and not entry:
                     save_state(state)
                     raise
                 log("%s 데이터 갱신 실패(이전 값 사용): %s" % (ds, e))
+                if d == today:
+                    stale_at = entry["at"]
         if entry:
             flights += entry["flights"]
 
@@ -384,7 +394,7 @@ def run_sync(cfg):
         uniq[(f["dir"], f["flight"], f["sched"], f["gate"])] = f
     flights = sorted(uniq.values(), key=lambda f: (f["sched"], f["dir"]))
     payload = {
-        "generatedAt": now.strftime("%Y-%m-%dT%H:%M"),
+        "generatedAt": (stale_at or now.strftime("%Y-%m-%dT%H:%M:%S"))[:16],      # 오늘 데이터를 새로 못 받았으면 마지막 성공 시각을 그대로 보여 줍니다
         "intervalMin": cfg.getint("schedule", "interval_min", fallback=5),
         "range": {"from": dates[0].isoformat(), "to": dates[-1].isoformat()},
         "terminal": "T2",
