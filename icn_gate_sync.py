@@ -14,20 +14,23 @@ Terminal 2 의 도착/출발 항공편을 정리하고, 화면(index.html)이 �
 
 필요 환경: Python 3.8 이상 (추가 설치 없음)
 설정: 이 파일과 같은 폴더의 config.ini
+
+변경 이력
+  - 코드셰어 편명 보존: 같은 항공기의 코드셰어 편명(예: DL7937)을 각 항공편의 "cs" 목록에 담습니다.
+    화면의 Data upload(전광판)가 DL 숫자 편명으로 도착편을 찾을 때 사용합니다.
 """
 import argparse
 import configparser
 import json
 import os
 import re
-import socket
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -119,7 +122,7 @@ class Budget:
         return self.state["calls"]
 
 
-def call_api(cfg, op, params, budget=None):
+def call_api(cfg, op, params):
     base = cfg.get("api", "base_url").rstrip("/")
     # 인증키는 환경변수 ICN_SERVICE_KEY 가 있으면 그것을 우선 사용합니다. (GitHub Actions 의 Secrets 용)
     key = urllib.parse.unquote((os.environ.get("ICN_SERVICE_KEY") or cfg.get("api", "service_key", fallback="")).strip())
@@ -129,35 +132,15 @@ def call_api(cfg, op, params, budget=None):
     q.update(params)
     url = "%s/%s?%s" % (base, op, urllib.parse.urlencode(q, quote_via=urllib.parse.quote))
     req = urllib.request.Request(url, headers={"User-Agent": "icn-connect-sync/1.0", "Accept": "application/json"})
-    timeout = cfg.getint("api", "timeout_sec", fallback=30)
-    retries = cfg.getint("api", "retries", fallback=1)         # 시간 초과나 서버 오류(5xx)일 때만 다시 시도
-    timeout_msg = "API 응답이 %d초 안에 오지 않았습니다 (시간 초과)" % timeout
-    text, last = None, None
-    for attempt in range(retries + 1):
-        if budget is not None:
-            budget.use()                                       # 다시 시도한 호출도 하루 호출 횟수에 포함
-        if attempt:
-            time.sleep(min(10, 3 * attempt))
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                text = r.read().decode("utf-8", "replace")
-            break
-        except urllib.error.HTTPError as e:
-            body = e.read()[:300].decode("utf-8", "replace")
-            last = ApiError("HTTP %s %s" % (e.code, mask(body, key)))
-            if e.code < 500:
-                raise last
-        except urllib.error.URLError as e:
-            if isinstance(e.reason, (socket.timeout, TimeoutError)):
-                last = ApiError(timeout_msg)
-            else:
-                last = ApiError("접속 실패: %s" % mask(str(e.reason), key))
-        except (socket.timeout, TimeoutError):
-            last = ApiError(timeout_msg)
-        except OSError as e:
-            last = ApiError("네트워크 오류: %s" % mask(str(e), key))
-    if text is None:
-        raise last
+    timeout = cfg.getint("api", "timeout_sec", fallback=20)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            text = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read()[:300].decode("utf-8", "replace")
+        raise ApiError("HTTP %s %s" % (e.code, mask(body, key)))
+    except urllib.error.URLError as e:
+        raise ApiError("접속 실패: %s" % mask(str(e.reason), key))
     try:
         data = json.loads(text)
     except ValueError:
@@ -187,6 +170,7 @@ def fetch_day(cfg, budget, op, date_str):
     rows, page = [], 1
     per = cfg.getint("api", "rows_per_page", fallback=1000)
     while True:
+        budget.use()
         params = {
             "pageNo": page, "numOfRows": per,
             "searchdtCode": cfg.get("api", "searchdt_code", fallback="E"),
@@ -195,7 +179,7 @@ def fetch_day(cfg, budget, op, date_str):
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:                       # 제2터미널 여객기 전용 API 는 이 값이 필요 없으므로 비워 둡니다.
             params["passengerOrCargo"] = poc
-        data = call_api(cfg, op, params, budget)
+        data = call_api(cfg, op, params)
         items, total = extract_items(data)
         rows.extend(items)
         if not items or len(rows) >= total or page >= 20:
@@ -258,9 +242,19 @@ def normalize(items, direction, cfg):
         is_master = (not master) or master == flight
         key = (direction, rec["reg"] or "%s|%s" % (gate, rec["apt"]), sched)   # 코드셰어 중복 제거
         prev = out.get(key)
-        if prev is None or (is_master and not prev[1]):
-            out[key] = (rec, is_master)
-    return [v[0] for v in out.values()]
+        if prev is None:
+            out[key] = [rec, is_master, {flight}]
+        else:
+            prev[2].add(flight)                                       # 합쳐지는 코드셰어 편명을 모아 둡니다
+            if is_master and not prev[1]:
+                out[key] = [rec, is_master, prev[2]]
+    result = []
+    for rec, _is_master, names in out.values():
+        cs = sorted(n for n in names if n and n != rec["flight"])
+        if cs:
+            rec["cs"] = cs[:8]                                        # 예: ["DL7937"]
+        result.append(rec)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +290,47 @@ def write_data_js(path, payload):
     os.replace(tmp, path)        # 화면이 쓰다 만 파일을 읽지 않도록 한 번에 교체
 
 
+KST = timezone(timedelta(hours=9))
+
+
+# ---------------------------------------------------------------------------
+# RKSI 최신 METAR (aviationweather.gov, 인증키 불필요). 실패해도 항공편 갱신은 계속합니다.
+# ---------------------------------------------------------------------------
+def fetch_metar(state):
+    url = "https://aviationweather.gov/api/data/metar?ids=RKSI&format=json&hours=3"
+    req = urllib.request.Request(url, headers={"User-Agent": "icn-connect-sync/1.0", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            rows = json.loads(r.read().decode("utf-8", "replace"))
+        rows = [x for x in rows if isinstance(x, dict) and x.get("obsTime")]
+        if not rows:
+            raise ValueError("METAR 없음")
+        m = max(rows, key=lambda x: x["obsTime"])
+        raw = str(m.get("rawOb") or "")[:200]
+        vis = m.get("visib")
+        vis_m = None
+        if isinstance(vis, (int, float)):
+            vis_m = int(round(vis * 1609.34 / 100.0) * 100)
+        elif isinstance(vis, str) and vis.strip().startswith("6+"):
+            vis_m = 9999
+        mv = re.search(r"\s(\d{4})(?:\s|$)", raw)                 # 원문의 4자리 시정(m)이 있으면 그 값을 씁니다
+        if mv:
+            vis_m = int(mv.group(1))
+        cig = None
+        for c in m.get("clouds") or []:
+            if c.get("cover") in ("BKN", "OVC", "VV") and isinstance(c.get("base"), (int, float)):
+                cig = int(c["base"]) if cig is None else min(cig, int(c["base"]))
+        obs = datetime.fromtimestamp(int(m["obsTime"]), tz=KST)
+        w = {"obs": obs.strftime("%Y-%m-%dT%H:%M"), "raw": raw,
+             "wx": [t for t in str(m.get("wxString") or "").split() if re.fullmatch(r"[-+]?[A-Z]{2,8}", t)][:6],
+             "visM": vis_m, "cigFt": cig, "wdir": m.get("wdir"), "wspd": m.get("wspd"), "wgst": m.get("wgst"), "cat": m.get("fltCat")}
+        state["weather"] = w
+        return w
+    except Exception as e:                                         # 네트워크·형식 오류: 이전 값을 유지
+        log("METAR 조회 실패(이전 값 사용): %s" % e)
+        return state.get("weather")
+
+
 # ---------------------------------------------------------------------------
 # 실행 모드
 # ---------------------------------------------------------------------------
@@ -304,73 +339,60 @@ def run_sync(cfg):
     budget = Budget(state, cfg.getint("limits", "daily_call_limit", fallback=450))
     back = cfg.getint("filter", "days_back", fallback=1)
     ahead = cfg.getint("filter", "days_ahead", fallback=1)
-    refresh_min = cfg.getint("limits", "neighbor_refresh_min", fallback=180)    # 어제, 내일 데이터는 이 간격(분)마다만 다시 받음
-    stale_max = cfg.getint("limits", "stale_max_min", fallback=30)               # 오늘 데이터 갱신에 실패했을 때 이전 값을 쓸 수 있는 최대 시간(분)
-    fresh_min = cfg.getint("limits", "skip_if_fresh_min", fallback=4)            # 방금 받은 값이 이 시간(분) 안이면 다시 부르지 않음 (실행 요청이 겹쳐도 호출이 두 배가 되지 않게)
-    ops = {"ARR": cfg.get("api", "arrivals_op"), "DEP": cfg.get("api", "departures_op")}
+    refresh_min = cfg.getint("limits", "neighbor_refresh_min", fallback=60)
+    ops = (("ARR", cfg.get("api", "arrivals_op")), ("DEP", cfg.get("api", "departures_op")))
     now = datetime.now()
     today = now.date()
     dates = [today + timedelta(days=i) for i in range(-back, ahead + 1)]
-    keys = [d.strftime("%Y%m%d") for d in dates]
     cache = state.setdefault("days", {})
-    for k in list(cache):                                                       # 기간 밖이거나 예전 형식이면 버림
-        if k not in keys or not isinstance(cache[k], dict) or "flights" in cache[k]:
+    for k in list(cache):
+        if k not in [d.strftime("%Y%m%d") for d in dates]:
             del cache[k]
-    stamp = now.strftime("%Y-%m-%dT%H:%M:%S")
-    age = lambda got: (now - datetime.strptime(got["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
 
-    flights, today_at, unusable, problems, skipped = [], [], [], [], []
+    flights = []
     for d in dates:
         ds = d.strftime("%Y%m%d")
-        is_today = d == today
-        entry = cache.setdefault(ds, {})
-        for direction in ("ARR", "DEP"):
-            got = entry.get(direction)
-            failed = False
-            if got is None or age(got) >= (fresh_min if is_today else refresh_min):
-                try:
-                    rows = fetch_day(cfg, budget, ops[direction], ds)
-                    got = entry[direction] = {"at": stamp, "flights": normalize(rows, direction, cfg)}
-                except (ApiError, BudgetExceeded) as e:
-                    failed = True
-                    problems.append("%s %s: %s" % (ds, direction, e))
-                    log("%s %s 갱신 실패: %s" % (ds, direction, e))
-            elif is_today:
-                skipped.append(direction)
-            if got is None or (is_today and age(got) > stale_max):
-                if is_today:
-                    unusable.append("%s %s" % (ds, direction))
-                continue
-            if is_today:
-                today_at.append(got["at"])
-                if failed:
-                    log("%s 갱신에 실패해서 %d분 전 값을 사용합니다." % ("도착" if direction == "ARR" else "출발", age(got)))
-            flights += got["flights"]
-
-    if unusable:
-        save_state(state)                                                       # 호출 횟수와 보관값은 남겨 둡니다
-        raise ApiError("오늘 데이터를 받지 못했습니다 (%s). 이전에 게시한 데이터를 그대로 둡니다. 마지막 오류: %s" % (", ".join(unusable), problems[-1] if problems else "없음"))
+        entry = cache.get(ds)
+        age_min = None
+        if entry:
+            age_min = (now - datetime.strptime(entry["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
+        need = (d == today) or entry is None or age_min >= refresh_min
+        if need:
+            try:
+                day = []
+                for direction, op in ops:
+                    day += normalize(fetch_day(cfg, budget, op, ds), direction, cfg)
+                cache[ds] = {"at": now.strftime("%Y-%m-%dT%H:%M:%S"), "flights": day}
+                entry = cache[ds]
+            except (ApiError, BudgetExceeded) as e:
+                if d == today:
+                    save_state(state)
+                    raise
+                log("%s 데이터 갱신 실패(이전 값 사용): %s" % (ds, e))
+        if entry:
+            flights += entry["flights"]
 
     # 조회 날짜 경계에서 같은 항공편이 두 번 들어오는 경우를 제거
     uniq = {}
     for f in flights:
         uniq[(f["dir"], f["flight"], f["sched"], f["gate"])] = f
     flights = sorted(uniq.values(), key=lambda f: (f["sched"], f["dir"]))
-    oldest = min(today_at)                                                      # 일부만 갱신됐다면 가장 오래된 시각을 갱신 시각으로 표시
     payload = {
-        "generatedAt": oldest[:16],
+        "generatedAt": now.strftime("%Y-%m-%dT%H:%M"),
         "intervalMin": cfg.getint("schedule", "interval_min", fallback=5),
         "range": {"from": dates[0].isoformat(), "to": dates[-1].isoformat()},
         "terminal": "T2",
         "flights": flights,
     }
+    wx = fetch_metar(state)
+    if wx:
+        payload["weather"] = wx
     write_data_js(out_path(cfg), payload)
     save_state(state)
-    if skipped:
-        log("방금 받은 값이 있어서 %s 조회는 이번에 건너뜁니다. (%d분 이내)" % ("도착, 출발" if len(skipped) == 2 else ("도착" if skipped[0] == "ARR" else "출발"), fresh_min))
     no_reg = sum(1 for f in flights if not f["reg"])
     no_gate = sum(1 for f in flights if not f["gate"])
-    log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건), 오늘 호출 %d/%d회%s" % (len(flights), no_reg, no_gate, budget.calls, budget.limit, " (일부 갱신 실패)" if problems else ""))
+    with_cs = sum(1 for f in flights if f.get("cs"))
+    log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건, 코드셰어 편명 있음 %d건), 오늘 호출 %d/%d회" % (len(flights), no_reg, no_gate, with_cs, budget.calls, budget.limit))
     if flights and no_reg == len(flights):
         log("경고: 등록기호가 모두 비어 있습니다. --probe 로 필드 이름을 확인해 주세요.")
     if not flights:
@@ -384,11 +406,12 @@ def run_probe(cfg):
     for label, key in (("도착", "arrivals_op"), ("출발", "departures_op")):
         op = cfg.get("api", key)
         print("\n===== %s (%s) =====" % (label, op))
+        budget.use()
         params = {"pageNo": 1, "numOfRows": 1000, "searchDate": today, "searchFrom": "0000", "searchTo": "2400"}
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:
             params["passengerOrCargo"] = poc
-        data = call_api(cfg, op, params, budget)
+        data = call_api(cfg, op, params)
         items, total = extract_items(data)
         print("전체 건수(totalCount):", total, " / 이번에 받은 건수:", len(items))
         with open(os.path.join(HERE, "probe_%s.json" % ("arrivals" if key.startswith("arr") else "departures")), "w", encoding="utf-8") as f:
@@ -404,6 +427,8 @@ def run_probe(cfg):
             print("  %-9s %3d건  예: %s" % (name, sum(1 for i in items if pick(i, name)), next((pick(i, name) for i in items if pick(i, name)), "-")))
         print("현황(remark) 값 분포:", dict(Counter(pick(i, "remark") for i in items)))
         print("기종 코드 분포:", dict(Counter(pick(i, "type") for i in items).most_common(30)))
+        dl = sorted(set(pick(i, "flight") for i in items if pick(i, "flight").upper().startswith("DL")))
+        print("DL 코드셰어 편명 (%d종): %s" % (len(dl), ", ".join(dl[:40])))
         gates = sorted(set(pick(i, "gate") for i in items if pick(i, "gate")))
         stands = sorted(set(pick(i, "stand") for i in items if pick(i, "stand")))
         print("게이트번호 값 (%d종): %s" % (len(gates), ", ".join(gates)))
@@ -421,8 +446,9 @@ def run_probe(cfg):
         for lo, hi, label in ((0, 120, "0~2시간 뒤"), (120, 240, "2~4시간 뒤"), (240, 480, "4~8시간 뒤"), (480, 100000, "8시간 이후")):
             sel = [i for i in items if mins(i) is not None and lo <= mins(i) < hi]
             print("  %-10s 전체 %3d건 / 게이트 있음 %3d / 주기장 있음 %3d" % (label, len(sel), sum(1 for i in sel if pick(i, "gate")), sum(1 for i in sel if pick(i, "stand"))))
+        budget.use()
         tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
-        items2, total2 = extract_items(call_api(cfg, op, dict(params, searchDate=tomorrow), budget))
+        items2, total2 = extract_items(call_api(cfg, op, dict(params, searchDate=tomorrow)))
         print("내일(%s): 전체 %d건 / 게이트 있음 %d / 주기장 있음 %d" % (tomorrow, len(items2), sum(1 for i in items2 if pick(i, "gate")), sum(1 for i in items2 if pick(i, "stand"))))
     print("\n저장된 파일: probe_arrivals.json, probe_departures.json (인증키는 들어 있지 않습니다)")
 
@@ -478,7 +504,7 @@ def main():
         log("실패: %s" % e)
         sys.exit(1)
     except OSError as e:
-        log("파일 또는 네트워크 오류: %s" % e)
+        log("파일 오류: %s" % e)
         sys.exit(1)
 
 
