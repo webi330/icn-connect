@@ -76,6 +76,17 @@ class ApiError(Exception):
     pass
 
 
+def api_error_text(body, http_code=None):
+    """공공데이터포털이 돌려주는 오류 본문(JSON 또는 XML)에서 오류 코드를 찾아 읽기 쉬운 문장으로. 코드가 없으면 None."""
+    m = re.search(r'returnReasonCode["\']?\s*[:>]\s*["\']?\s*(\d+)', body)
+    if not m:
+        return None
+    code = m.group(1).zfill(2)
+    am = re.search(r'returnAuthMsg["\']?\s*[:>]\s*["\']?\s*([^"<\n]+)', body) or re.search(r'errMsg["\']?\s*[:>]\s*["\']?\s*([^"<\n]+)', body)
+    extra = " [%s]" % am.group(1).strip() if am else ""
+    return "API 오류 %s%s: %s%s" % (code, " (HTTP %s)" % http_code if http_code else "", API_ERRORS.get(code, ""), extra)
+
+
 class BudgetExceeded(Exception):
     pass
 
@@ -157,8 +168,8 @@ def call_api(cfg, op, params, budget=None, timeout=None, retries=None):
                 text = r.read().decode("utf-8", "replace")
             break
         except urllib.error.HTTPError as e:
-            body = e.read()[:300].decode("utf-8", "replace")
-            last = ApiError("HTTP %s %s" % (e.code, mask(body, key)))
+            body = e.read()[:600].decode("utf-8", "replace")
+            last = ApiError(api_error_text(body, e.code) or "HTTP %s %s" % (e.code, mask(" ".join(body.split()), key)))
             if e.code < 500:
                 raise last
         except urllib.error.URLError as e:
@@ -175,12 +186,12 @@ def call_api(cfg, op, params, budget=None, timeout=None, retries=None):
     try:
         data = json.loads(text)
     except ValueError:
-        xm = re.search(r"<returnReasonCode>\s*(\d+)\s*</returnReasonCode>", text)       # 인증키 문제 등은 XML 로 옵니다
-        am = re.search(r"<returnAuthMsg>\s*([^<]+?)\s*</returnAuthMsg>", text) or re.search(r"<errMsg>\s*([^<]+?)\s*</errMsg>", text)
-        if xm:
-            code = xm.group(1).zfill(2)
-            raise ApiError("API 오류 %s: %s%s" % (code, API_ERRORS.get(code, ""), " [%s]" % am.group(1) if am else ""))
+        msg = api_error_text(text)                                                       # 인증키 문제 등은 XML 로 옵니다
+        if msg:
+            raise ApiError(msg)
         raise ApiError("JSON이 아닌 응답입니다: %s" % mask(text[:300].replace("\n", " "), key))
+    if isinstance(data, dict) and "OpenAPI_ServiceResponse" in data:                       # HTTP 200 으로 오는 오류 본문을 '데이터 없음'으로 오해하지 않게
+        raise ApiError(api_error_text(json.dumps(data, ensure_ascii=False)) or "API 오류 응답: %s" % mask(json.dumps(data, ensure_ascii=False)[:200], key))
     header = (data.get("response") or {}).get("header") or {}
     code = str(header.get("resultCode", ""))
     if code and code not in ("00", "0"):
@@ -239,6 +250,12 @@ def fetch_day_sliced(cfg, budget, op, date_str):
             for it in f.result():
                 merged[json.dumps(it, sort_keys=True, ensure_ascii=False)] = it       # 구간 경계에서 겹친 같은 항목은 하나로
     return list(merged.values())
+
+
+def api_order(minute, todo):
+    """도착과 출발 중 먼저 보낼 쪽을 실행할 때마다 번갈아 정합니다. (차례로 보낼 때 한쪽만 늘 뒤로 밀리지 않게)"""
+    first = ("ARR", "DEP") if (minute // 3) % 2 == 0 else ("DEP", "ARR")
+    return [d for d in first if d in todo]
 
 
 def fetch_direction(cfg, budget, state, direction, op, ds, stamp):
@@ -574,10 +591,13 @@ def run_sync(cfg):
     wx_due = wx_on and (not wx_old or age(wx_old) >= wx_refresh)
     failed_today = False
     if todo or wx_due:
-        with ThreadPoolExecutor(max_workers=len(todo) + (1 if wx_due else 0)) as ex:
-            futs = {d: ex.submit(fetch_direction, cfg, budget, state, d, ops[d], today_ds, stamp) for d in todo}
-            wf = ex.submit(fetch_weather, cfg) if wx_due else None
-            for d, fut in futs.items():
+        order = api_order(now.minute, todo)
+        parallel = cfg.getboolean("api", "parallel", fallback=True)               # false 면 도착, 출발을 차례로 (한쪽이 끝난 뒤 다른 쪽)
+        with ThreadPoolExecutor(max_workers=1) as wx_ex, ThreadPoolExecutor(max_workers=max(1, len(order)) if parallel else 1) as api_ex:
+            wf = wx_ex.submit(fetch_weather, cfg) if wx_due else None
+            futs = {d: api_ex.submit(fetch_direction, cfg, budget, state, d, ops[d], today_ds, stamp) for d in order}
+            for d in order:
+                fut = futs[d]
                 try:
                     cache[today_ds][d] = {"at": stamp, "flights": normalize(fut.result(), d, cfg)}
                 except (ApiError, BudgetExceeded) as e:
