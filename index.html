@@ -174,7 +174,7 @@ main { padding: 24px 0 56px; }
 .sub { color: var(--muted); font-size: 13px; }
 
 /* KPI strip */
-.kpis { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; }          /* 2번째 칸(ICN Current weather)은 다른 칸의 2배 폭 */
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); }
 .kpi { padding: 20px 24px; border-left: 1px solid var(--line); }
 .kpi:first-child { border-left: 0; }
 .kpi .label { font-size: 13px; color: var(--muted); }
@@ -382,18 +382,8 @@ body.chat-open .chat-toggle { display: none; }
 
 .panel.soon { margin-top: -52px; position: relative; padding: 56px 24px; box-shadow: 0 6px 24px rgba(0, 20, 50, 0.16); border-radius: 6px; }
 .panel.soon .empty b { font-size: 20px; color: var(--ink); }
-body.view-conn .chat, body.view-conn .chat-toggle, body.view-login .chat, body.view-login .chat-toggle { display: none !important; }
-body.view-conn, body.view-login { padding-right: 0 !important; }
-
-/* Gate Planner ver2: 로그인 후에만 보이는 화면 + 환승 현황 배지 */
-.v2bar { display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding: 8px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font-size: 13px; color: var(--muted); }
-body.ver2 .v2bar { display: flex; }
-.v2bar .cp-user { padding-bottom: 0; }
-.cxb { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #fff; color: #12294a; font-size: 10.5px; font-weight: 700; line-height: 15px; white-space: nowrap; border: 1px solid rgba(0, 0, 0, 0.25); }
-.cxb.dl { background: #003366; color: #fff; border-color: #003366; }
-.cxb.own { background: #ffc61a; color: #1b2430; border-color: #b8860b; }
-.tip .t-cx { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; }
-.tip .t-cx b { font-size: 13px; }
+body.view-conn .chat, body.view-conn .chat-toggle { display: none !important; }
+body.view-conn { padding-right: 0 !important; }
 
 /* Connection Planner: 로그인과 자료 입력 (Supabase) */
 .cp-card { margin-top: -52px; position: relative; max-width: 460px; padding: 28px; box-shadow: 0 6px 24px rgba(0, 20, 50, 0.16); border-radius: 6px; }
@@ -412,53 +402,6 @@ body.ver2 .v2bar { display: flex; }
 .cp-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--red); font-weight: 700; }
 .cp-user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding-bottom: 6px; }
 .btn.small { height: 34px; padding: 0 14px; font-size: 13px; }
-/* Data upload: 입력 폼과 FIDS 전광판 */
-.cx-form input[type="radio"] { width: auto; height: auto; margin-right: 6px; }
-.cb-dir { display: flex; gap: 24px; padding-top: 8px; }
-.cb-dir label { display: flex; align-items: center; margin: 4px 0; font-size: 15px; color: var(--ink); cursor: pointer; }
-.cb-review { margin-top: 10px; }
-.cb-review table { width: 100%; border-collapse: collapse; }
-.cb-review th { text-align: left; font-size: 12px; color: var(--muted); padding: 4px 6px; }
-.cb-review td { padding: 3px 4px; }
-.cx-form .cb-review input { height: 34px; padding: 0 8px; font-size: 14px; }
-.cb-review .cb-x { height: 34px; padding: 0 10px; }
-.cp-legacy { border-top: 1px solid var(--line); margin-top: 8px; }
-.cp-legacy > summary { cursor: pointer; padding: 12px 24px; font-weight: 700; color: var(--muted); }
-.cb-mail { margin: 16px 24px 0; padding: 12px; overflow-x: auto; background: #fff; color: #000; border: 1px solid var(--line); border-radius: 4px; }
-.cb-boards { padding: 16px 24px 24px; display: grid; gap: 20px; }
-.fids { background: #0a1220; color: #ffc61a; border-radius: 6px; border: 1px solid #24344d; box-shadow: 0 6px 24px rgba(0, 20, 50, 0.25); overflow: hidden; font-family: "Lato", "Noto Sans KR", monospace; }
-.fids-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; padding: 14px 20px; background: #101c33; border-bottom: 2px solid #ffc61a; }
-.fids-head h3 { margin: 0; font-size: 26px; letter-spacing: 0.08em; color: #fff; }
-.fids-head h3 small { font-size: 15px; color: #ffc61a; letter-spacing: 0.04em; margin-left: 10px; }
-.fids-meta { font-size: 12.5px; color: #9fb3d1; }
-.fids-meta button { margin-left: 10px; background: transparent; color: #9fb3d1; border: 1px solid #3b5272; border-radius: 3px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
-.fids table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.fids th { text-align: left; padding: 8px 20px; font-size: 12px; letter-spacing: 0.12em; color: #7f93b3; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #24344d; }
-.fids td { padding: 10px 20px; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; border-bottom: 1px solid #16233a; white-space: nowrap; }
-.fids tr:last-child td { border-bottom: 0; }
-.fids td.fl { color: #fff; }
-.fids td.n { text-align: right; }
-.fids th.n { text-align: right; }
-.fids tr.x-mis td.cx { color: #fff; background: #c01933; }
-.fids tr.x-chk td.cx { color: #3d2f00; background: #ffd84d; }
-.fids tr.x-cover td.cx { color: #0a1220; background: #8fd3ff; }
-.fids small { font-size: 12px; font-weight: 400; color: #9fb3d1; letter-spacing: 0.02em; }
-.fids tr.x-mis small, .fids tr.x-chk td.cx small { color: inherit; }
-.fids-sec { padding: 10px 20px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #7f93b3; background: #101c33; border-top: 2px solid #24344d; border-bottom: 1px solid #24344d; }
-.fids-empty { padding: 24px 20px; color: #9fb3d1; }
-@media (max-width: 640px) { .fids td { font-size: 15px; padding: 8px 10px; } .fids th { padding: 6px 10px; } .fids-head h3 { font-size: 20px; } }
-
-/* Connection Planner: 왼쪽 메뉴 (Inbound / Outbound) */
-.cp-beta { margin: 24px 0 0; padding: 12px 16px; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 4px; }
-.cp-layout { display: flex; gap: 24px; align-items: flex-start; }
-.cp-side { flex: none; width: 190px; margin-top: -52px; position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 20, 50, 0.16); padding: 6px 0; }
-.cp-side a { display: block; padding: 12px 18px; color: var(--muted); text-decoration: none; font-weight: 700; border-left: 4px solid transparent; }
-.cp-side a:hover { color: var(--navy); background: var(--row-hover); }
-.cp-side a[aria-current="page"] { color: var(--navy); border-left-color: var(--red); background: var(--row-hover); }
-.cp-content { flex: 1 1 auto; min-width: 0; }
-.cp-content > .panel { margin-top: -52px; }
-.cp-content > .cp-card { margin-top: -52px; }
-@media (max-width: 760px) { .cp-layout { flex-direction: column; gap: 0; } .cp-side { width: 100%; display: flex; margin-top: -40px; } .cp-side a { flex: 1; text-align: center; border-left: 0; border-bottom: 3px solid transparent; } .cp-side a[aria-current="page"] { border-bottom-color: var(--red); } .cp-content { width: 100%; } .cp-content > .panel, .cp-content > .cp-card { margin-top: 16px; } }
 .cp-note { padding: 10px 24px; font-size: 13px; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line); }
 .cp-form { padding: 4px 24px 20px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0 16px; }
 .cp-form .full { grid-column: 1 / -1; }
@@ -514,9 +457,9 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 
 @media (max-width: 900px) {
   .kpis { grid-template-columns: 1fr 1fr; }
-  .kpi:nth-child(2) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
-  .kpi:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
-  .kpi:nth-child(4) { border-top: 1px solid var(--line); }
+  .kpi:nth-child(3) { border-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .kpi:nth-child(5) { border-left: 0; grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
   :root { --gw: 72px; }
@@ -548,13 +491,12 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
     <nav class="nav" aria-label="Main menu">
       <a href="#gate" data-view="gate" aria-current="page">Gate Planner</a>
       <a href="#connection" data-view="connection">Connection Planner</a>
-      <a href="#gate2" data-view="gate2">Gate Planner ver2</a>
     </nav>
   </div>
 </header>
 
 <div class="notice" role="note">
-  <div class="wrap">The gate occupancy data on this screen is a design sample. It will be replaced with actual flight information once the API is connected.</div>
+  <div class="wrap">The gate occupancy data on this screen is sample data for design review. It will change to real flight data once the API is connected.</div>
 </div>
 
 <div id="viewGate">
@@ -568,16 +510,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 <main>
   <div class="wrap">
 
-    <div class="v2bar" id="v2bar">
-      <span>Gate Planner ver2 (test) · Passenger and bag numbers are shown only to signed-in users.</span>
-      <div class="cp-user">
-        <span id="v2User"></span>
-        <button type="button" class="btn ghost small" id="v2Refresh">Refresh</button>
-        <button type="button" class="btn ghost small" id="v2SignOut">Sign out</button>
-      </div>
-    </div>
-
-    <form class="controls" id="controls" aria-label="Search options">
+    <form class="controls" id="controls" aria-label="Search filters">
       <div class="field f-search">
         <label for="q">Search the flight by reg number, flight number, destination</label>
         <input type="search" id="q" placeholder="e.g. HL7612, KE652, BKK" autocomplete="off">
@@ -604,41 +537,17 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
           <span><i class="sw done"></i>Departed</span>
           <span><i class="sw act"></i>Occupied</span>
           <span><i class="sw est"></i>Expected occupancy</span>
-          <span><i class="sw delay"></i>Delayed (STD+15)</span>
+          <span><i class="sw delay"></i>Delayed flights (STD+15)</span>
           <span><i class="sw conf"></i>Gate overlap</span>
           <span><i class="sw cap"></i>A350-900 Gate</span>
           <span><b class="legstar">*</b>A350-1000 Gate</span>
           <span><i class="sw single"></i>Tow in/out A/C (ATA+40mins, ETD-80mins)</span>
         </div>
       </header>
-      <div class="gantt" id="gantt" tabindex="0" aria-label="T2 gate occupancy chart. Scroll with the arrow keys."></div>
+      <div class="gantt" id="gantt" tabindex="0" aria-label="Gate occupancy chart for T2 gates. Use the arrow keys to scroll."></div>
     </section>
 
 
-  </div>
-</main>
-</div>
-
-<div id="viewG2Login" hidden>
-<section class="hero">
-  <div class="wrap">
-    <h1>T2 Gate Planner ver2</h1>
-  </div>
-</section>
-<main>
-  <div class="wrap">
-    <section class="panel cp-card" id="g2Login">
-      <form id="g2Form" autocomplete="on">
-        <h2>Sign in</h2>
-        <p>Use the same account as the Connection Planner.</p>
-        <label for="g2Email">Email</label>
-        <input type="email" id="g2Email" autocomplete="username" required>
-        <label for="g2Password">Password</label>
-        <input type="password" id="g2Password" autocomplete="current-password" required>
-        <div class="cp-err" id="g2Err" role="alert"></div>
-        <button class="btn" type="submit" id="g2Btn">Sign in</button>
-      </form>
-    </section>
   </div>
 </main>
 </div>
@@ -651,13 +560,6 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 </section>
 <main>
   <div class="wrap">
-    <div class="cp-layout">
-    <aside class="cp-side" aria-label="Connection Planner menu">
-      <a href="#connection" id="cpMenuIn" data-sub="in" aria-current="page">Inbound</a>
-      <a href="#connection/outbound" id="cpMenuOut" data-sub="out">Outbound</a>
-      <a href="#connection/upload" id="cpMenuUp" data-sub="up">Data upload</a>
-    </aside>
-    <div class="cp-content">
     <section class="panel cp-card" id="cpLogin">
       <form id="cpLoginForm" autocomplete="on">
         <h2>Sign in</h2>
@@ -673,66 +575,43 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 
     <section class="panel cp-app" id="cpApp" hidden>
       <div class="cp-bar">
-        <h2 class="cx-title">Inbound</h2>
+        <h2 class="cx-title">Please update the arrival flight connection details</h2>
         <div class="cp-user">
-          <span id="cpUser"></span><span id="cbMailInMsg" role="status"></span>
-          <button type="button" class="btn small" id="cbMailIn">E-mail automation</button>
+          <span id="cpUser"></span>
           <button type="button" class="btn ghost small" id="cpRefresh">Refresh</button>
           <button type="button" class="btn ghost small" id="cpSignOut">Sign out</button>
         </div>
       </div>
-      <div class="cp-note">Connection boards for DL arrival flights uploaded in Data upload (Inbound). Details are discarded automatically 24 hours after they are saved.</div>
-      <div class="cb-mail" id="cbMailInPreview" hidden></div>
-      <div class="cb-boards" id="cbBoardsIn"></div>
-    </section>
-
-    <section class="panel cp-app" id="cpOut" hidden>
-      <div class="cp-bar"><h2 class="cx-title">Outbound</h2><div class="cp-user"><span id="cbMailMsg" role="status"></span><button type="button" class="btn small" id="cbMail">E-mail automation</button><button type="button" class="btn ghost small" id="cbOutRefresh">Refresh</button></div></div>
-      <div class="cp-note">Connection boards for DL departure flights uploaded in Data upload (Outbound). Details are discarded automatically 24 hours after they are saved.</div>
-      <div class="cb-mail" id="cbMailPreview" hidden></div>
-      <div class="cb-boards" id="cbBoardsOut"></div>
-    </section>
-
-    <section class="panel cp-app" id="cpUp" hidden>
-      <div class="cp-bar">
-        <h2 class="cx-title">Data upload</h2>
-        <div class="cp-user"><span id="cbUser"></span><button type="button" class="btn ghost small" id="cbRefresh">Refresh</button></div>
-      </div>
-      <div class="cp-note">Choose Inbound or Outbound, enter the DL flight and its time, then attach the connection report (.txt). Gate and time of each connecting flight come from the Gate Planner data (public data API). Only the numbers read from the report are saved, not the file, and they are discarded automatically 24 hours after saving.</div>
-      <form class="cx-form" id="cbForm" autocomplete="off">
-        <div class="cx-wide cb-dir" role="radiogroup" aria-label="Direction">
-          <label><input type="radio" name="cbDir" value="IN" checked> Inbound</label>
-          <label><input type="radio" name="cbDir" value="OUT"> Outbound</label>
+      <div class="cp-note">Details are discarded automatically 24 hours after they are updated. Only the recognized numbers are saved, not the attached file.</div>
+      <form class="cx-form" id="cxForm" autocomplete="off">
+        <div>
+          <label for="cxFlight">Arrival flight</label>
+          <div class="cx-flight"><span class="cx-prefix">DL</span><input id="cxFlight" maxlength="5" placeholder="1234" required></div>
         </div>
         <div>
-          <label for="cbFlight" id="cbFlightLbl">DL arrival flight</label>
-          <div class="cx-flight"><span class="cx-prefix">DL</span><input id="cbFlight" maxlength="5" placeholder="188" required></div>
+          <label for="cxEta">ETA (HH:MM)</label>
+          <input id="cxEta" maxlength="5" placeholder="14:35" inputmode="numeric" required>
         </div>
         <div>
-          <label for="cbTime" id="cbTimeLbl">ETA (HH:MM)</label>
-          <input id="cbTime" maxlength="5" placeholder="14:35" inputmode="numeric" required>
+          <label for="cxFile">Arrival connection details (.txt)</label>
+          <input type="file" id="cxFile" accept=".txt,text/plain">
         </div>
-        <div>
-          <label for="cbFile">Connection report (.txt)</label>
-          <input type="file" id="cbFile" accept=".txt,text/plain">
-        </div>
-        <div class="cx-wide cx-preview" id="cbStatus" aria-live="polite"></div>
-        <div class="cx-wide cp-err" id="cbErr" role="alert"></div>
+        <div class="cx-wide cx-preview" id="cxPreview" aria-live="polite"></div>
+        <div class="cx-wide cp-err" id="cxErr" role="alert"></div>
         <div class="cx-wide cx-actions">
-          <button class="btn" type="submit" id="cbSave">Save and show board</button>
+          <button class="btn" type="submit" id="cxSubmit">Update</button>
+          <button class="btn ghost" type="button" id="cxSample" hidden>Download sample file (preview only)</button>
         </div>
       </form>
+      <div id="cxResults"></div>
     </section>
-    </div>
-    </div>
-    <p class="cp-beta" role="note">Please be advised that the Beta version displays information for Terminal 2 (T2) flights only.</p>
   </div>
 </main>
 </div>
 
 <aside class="chat" id="chat" aria-label="Ask to Gate planner">
   <div class="chat-head">
-    <div><b>Ask to Gate planner</b><small>Powered by Google AI Studio</small></div>
+    <div><b>Ask to Gate planner</b><small>차트의 현재 데이터로 답해 드립니다</small></div>
     <button type="button" id="chatClose" aria-label="Ask to Gate planner 닫기">&times;</button>
   </div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
@@ -741,7 +620,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
     <input type="text" id="chatInput" placeholder="예: 235 게이트, HL7612, KE652, 지연" aria-label="질문 입력">
     <button class="btn" type="submit">보내기</button>
   </form>
-  <div class="chat-note">Gemini를 통해 답변합니다. 민감정보는 물어보지 마세요</div>
+  <div class="chat-note">AI가 아닌 규칙 기반 도우미입니다. 정해진 유형의 질문에만 답하며, 지금 화면에 있는 데이터를 기준으로 합니다.</div>
 </aside>
 <button type="button" class="chat-toggle" id="chatOpen" aria-label="Ask to Gate planner 열기">Ask to Gate planner</button>
 
@@ -749,8 +628,8 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 
 <footer>
   <div class="wrap">
-    <span>Internal use only</span>
-    <span>Uses data provided by the Public Data Portal (data.go.kr).</span>
+    <span>For internal use only</span>
+    <span>Uses data provided by the Public Data Portal of Korea (data.go.kr).</span>
   </div>
 </footer>
 
@@ -774,8 +653,8 @@ A350_1000.forEach(code => { const g = code.replace(/[A-Z]+$/, ""); (gateCap[g] =
 function gateCell(g) {
   const c = gateCap[g];
   if (!c) return `<div class="g-gate">${g}</div>`;
-  const tip = [c.a359 ? "A350-900 stand available" : "", c.a35k ? "A350-1000 stand available" : "", c.sfx ? `${g}${c.sfx} stand basis` : ""].filter(Boolean).join(", ");
-  return `<div class="g-gate cap" title="${tip}"><span>${g}</span>${c.sfx ? `<sup>${c.sfx}</sup>` : ""}${c.a35k ? `<b class="star" aria-label="A350-1000 stand available">*</b>` : ""}</div>`;
+  const tip = [c.a359 ? "A350-900 Gate" : "", c.a35k ? "A350-1000 Gate" : "", c.sfx ? `Stand ${g}${c.sfx}` : ""].filter(Boolean).join(", ");
+  return `<div class="g-gate cap" title="${tip}"><span>${g}</span>${c.sfx ? `<sup>${c.sfx}</sup>` : ""}${c.a35k ? `<b class="star" aria-label="A350-1000 Gate">*</b>` : ""}</div>`;
 }
 const GATES = GATE_RANGES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i)));
 const DAY = 1440;          // 하루 분
@@ -988,7 +867,7 @@ const Api = {
     return (d.flights || []).map(f => {
       if (f.aptName) CITY[f.apt] = f.aptName;
       const sched = isoToMin(today, f.sched), est = isoToMin(today, f.est), actual = isoToMin(today, f.actual);
-      return { dir: f.dir, flight: f.flight, cs: f.cs || [], reg: f.reg || "", type: AIRCRAFT_NAMES[f.type] || f.type || "", gate: f.gate ? String(f.gate) : "", apt: f.apt, sched, est: est !== sched ? est : null, actual };
+      return { dir: f.dir, flight: f.flight, reg: f.reg || "", type: AIRCRAFT_NAMES[f.type] || f.type || "", gate: f.gate ? String(f.gate) : "", apt: f.apt, sched, est: est !== sched ? est : null, actual };
     });
   }
 };
@@ -1003,7 +882,7 @@ const gantt = $("#gantt"), tip = $("#tip");
 function fmt(m) {
   if (m == null) return "—";
   let suf = "";
-  if (m >= DAY) { m -= DAY; suf = " (+1)"; } else if (m < 0) { m += DAY; suf = " (-1)"; }
+  if (m >= DAY) { m -= DAY; suf = " (D+1)"; } else if (m < 0) { m += DAY; suf = " (D-1)"; }
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${suf}`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1043,33 +922,6 @@ function otpStats(flights, dir) {
   return { total: day.length, done: done.length, ok, rate: base ? (ok / base) * 100 : null };
 }
 
-/* ICN Current weather: 최신 RKSI METAR(data.js 의 weather)에서 운항에 영향이 있는 현상만 아이콘으로 보여 줍니다.
-   안개(FG) / 강수(RA·DZ·SH·UP) / 눈(SN·SG·PL·GS·GR) / 번개(TS) / 결빙(FZ) / 강풍(25kt 이상) + 시정·운고가 낮을 때 수치 */
-function wxItem() {
-  const w = state.meta && state.meta.weather, label = "ICN Current weather";
-  if (!w) return { l: label, v: "—", u: "", n: "METAR not available" };
-  const codes = (w.wx || []).map(t => String(t).replace(/^[-+]/, ""));
-  const has = re => codes.some(c => re.test(c));
-  const ic = [];
-  if (has(/FG/)) ic.push(["🌫️", "Fog"]);
-  if (has(/TS/)) ic.push(["⚡", "Thunderstorm"]);
-  if (has(/RA|DZ|SH|UP/) && !has(/^FZ/)) ic.push(["🌧️", "Rain"]);
-  if (has(/SN|SG|PL|GS|GR/)) ic.push(["❄️", "Snow"]);
-  if (has(/^FZ/)) ic.push(["🧊", "Freezing"]);
-  const gust = Math.max(+w.wspd || 0, +w.wgst || 0);
-  if (gust >= 25) ic.push(["💨", `Wind ${gust}kt`]);
-  const vis = w.visM, cig = w.cigFt;
-  const low = [];
-  if (vis != null && vis < 5000) low.push(`VIS ${vis >= 1000 ? (vis / 1000).toFixed(1) + "km" : vis + "m"}`);
-  if (cig != null && cig < 1000) low.push(`CIG ${cig}ft`);
-  const hm = String(w.obs || "").slice(11, 16);
-  const gen = state.meta.generatedAt ? new Date(state.meta.generatedAt + ":00+09:00").getTime() : Date.now();
-  const stale = w.obs && gen - new Date(w.obs + ":00+09:00").getTime() > 90 * 60000;
-  const wxTxt = codes.length ? codes.join(" ") : "No significant weather";
-  const n = esc(`${wxTxt}${low.length ? " · " + low.join(" · ") : ""} · METAR ${hm} KST${stale ? " (old)" : ""}`);
-  return { l: label, v: ic.length ? ic.map(i => i[0]).join("") : "✓", u: "", n, raw: true,
-    t: `RKSI METAR: ${w.raw || ""}${ic.length ? "\n" + ic.map(i => i[0] + " " + i[1]).join(", ") : ""}` };
-}
 function renderKpis(conflicts) {
   const hasNow = state.now >= 0 && state.now < DAY;
   const occ = new Set(state.items.filter(i => i.gate && i.st === "active").map(i => i.gate)).size;
@@ -1078,13 +930,14 @@ function renderKpis(conflicts) {
     l: label,
     v: s && s.rate != null ? s.rate.toFixed(1) : "—", u: s && s.rate != null ? "%" : "",
     n: !s ? "" : OTP.basis === "all" ? `${s.ok}/${s.total}` : `${s.ok}/${s.done}`,
-    t: `${OTP.airline} ${word} 정시율: 금일 ${OTP.airline} ${word} 항공편 중 예정시간 대비 실제시간이 같거나 빠른 항공편의 비율`
+    t: `${OTP.airline} ${word} on-time rate: share of today’s ${OTP.airline} ${word} flights whose actual time is the same as or earlier than scheduled`
   });
   const k = [
     { l: "Occupied gates", v: hasNow ? `${occ}` : "—", u: hasNow ? `/ ${GATES.length}` : "", n: hasNow ? "Gates with an aircraft now" : "Shown for today only" },
-    wxItem(),
-    { l: "Delayed", v: delayed, u: "flights", n: "STD+15" },
-    { l: "Gate overlap", v: conflicts, u: "flights", n: "", alert: conflicts > 0 }
+    otpItem(`Today’s ${OTP.airline} A0`, state.otp && state.otp.a, "arrival"),
+    otpItem(`Today’s ${OTP.airline} D0`, state.otp && state.otp.d, "departure"),
+    { l: "Delayed flights", v: delayed, u: "", n: "STD+15" },
+    { l: "Gate overlap", v: conflicts, u: "", n: "Overlapping occupancy time", alert: conflicts > 0 }
   ];
   $("#kpis").innerHTML = k.map(x => `<div class="kpi ${x.alert ? "alert" : ""}"${x.t ? ` title="${esc(x.t)}"` : ""}><div class="label">${x.l}</div><div class="value">${x.v}<small>${x.u}</small></div><div class="note">${x.n}</div></div>`).join("");
 }
@@ -1104,7 +957,6 @@ function dayLabelAt(m) {
 }
 
 function renderChart() {
-  state.cbMap = (typeof v2On === "function" && v2On()) ? cbLegMap() : null;          // ver2: 전광판에 표시된 연결편 -> DL 환승객·가방 수
   const u = state.u, W = state.win, cols = (W.end - W.start) / STEP;
   const mod = (a, n) => ((a % n) + n) % n;
   gantt.style.setProperty("--u", u + "px");
@@ -1150,7 +1002,7 @@ function renderChart() {
   rows += `<div class="g-row un" style="height:${unH}px"><div class="g-gate un"><span>Unassigned</span><small>Today ${un.length}</small></div><div class="g-track">${un.map(barHtml).join("")}</div></div>`;
 
   gantt.innerHTML = `<div class="g-inner">
-    <div class="g-head"><div class="g-corner"><b>Gate</b>5-min ticks</div><div class="g-axis">${ticks}${labels}${flag}</div></div>
+    <div class="g-head"><div class="g-corner"><b>Gate</b></div><div class="g-axis">${ticks}${labels}${flag}</div></div>
     ${rows}
     ${daylines}
     <div class="nowline" style="left:calc(var(--gw) + ${nowX}px)"></div>
@@ -1175,12 +1027,8 @@ function barHtml(it) {
   if (it.st === "active" && state.now > s && state.now < e) tail = `<i class="tail" style="left:${((state.now - s) / STEP) * u}px"></i>`;
   const label = `${it.reg} ${it.type}, gate ${it.gate || "unassigned"}, ${fmt(it._s)} to ${fmt(it._e)}`;
   const top = un ? `;top:${2 + it.ulane * 30}px` : "";
-  const cxs = v2On() ? v2Conn(it) : null;
-  const anns = v2On() ? v2Ann(it) : [];
-  const badge = (cxs ? `<span class="cxb" title="Connecting passengers and bags from ${esc(cxs.rec.arrival_flight)}">Pax ${cxs.pax} · Bags ${cxs.bags}</span>` : "") +
-    anns.slice(0, 2).map(a => `<span class="cxb ${a.total ? "own" : "dl"}" title="${esc(v2AnnText(a))}">${esc(a.dl)} ${a.total ? "Σ " : ""}Pax ${a.pax}${a.bags != null ? ` · Bags ${a.bags}` : ""}</span>`).join("");
   return `<button class="${cls}" style="left:${left}px;width:${width}px${top}" data-i="${it._i}" data-hay="${esc(hay)}" aria-label="${esc(label)}">
-    <div class="b1"><b>${esc(it.reg)}</b><span>${esc(it.type)}</span>${badge}</div>
+    <div class="b1"><b>${esc(it.reg)}</b><span>${esc(it.type)}</span></div>
     <div class="b2">${flights}<span class="rt">${route}</span></div>
     <div class="b3">${route}</div>${tail}</button>`;
 }
@@ -1189,36 +1037,28 @@ function applySearch() {
   const q = state.q.trim().toLowerCase();
   let hits = 0;
   gantt.querySelectorAll(".bar").forEach(b => { const m = !q || b.dataset.hay.includes(q); b.classList.toggle("dim", !m); if (q && m) hits++; });
-  $("#hitsInline").textContent = q ? ` ${hits} result${hits === 1 ? "" : "s"}` : "";
+  $("#hitsInline").textContent = q ? ` ${hits} results` : "";
 }
 
 /* 툴팁 */
 function legRow(label, leg) {
   const d = x => { const v = x - leg.sched; return `<em class="${v >= 15 ? "bad" : ""}">${v > 0 ? "+" : ""}${v} min</em>`; };
-  const name = leg.apt;
-  return `<tr><th scope="row">${label}<div>${leg.flight}</div><small>${label === "Arrival" ? name + " → ICN" : "ICN → " + name}</small></th>
+  const name = leg.apt;                                  // 도시 이름 없이 도시 코드만 표시
+  return `<tr><th scope="row">${label}<div>${leg.flight}</div><small>${leg.dir === "ARR" ? name + " → ICN" : "ICN → " + name}</small></th>
     <td>${fmt(leg.sched)}</td>
     ${leg.est != null ? `<td>${fmt(leg.est)}${d(leg.est)}</td>` : `<td class="none">No change</td>`}
-    ${leg.actual != null ? `<td>${fmt(leg.actual)}${d(leg.actual)}</td>` : `<td class="none">Not yet</td>`}</tr>`;
+    ${leg.actual != null ? `<td>${fmt(leg.actual)}${d(leg.actual)}</td>` : `<td class="none">Pending</td>`}</tr>`;
 }
 function tipHtml(it) {
-  const tl = p => it.arr && it.dep ? `${p}A / ${p}D` : `${p}${it.arr ? "A" : "D"}`;       // STA/STD, ETA/ETD, ATA/ATD (도착만, 출발만, 둘 다에 맞춰 표시)
-  const st = { done: "Departed", active: "Occupied", plan: "Planned" }[it.st];
-  const kindNote = it.arr && it.dep ? ""
-    : it.towed ? (it.arr
-      ? `The same aircraft has a departure, but another aircraft is assigned in between, so it is treated as towed. Shown for ${RULES.arrHold} min from arrival.`
-      : `The same aircraft has an arrival, but another aircraft is assigned in between, so it is treated as towed out and back. Shown from ${RULES.depHold} min before departure.`)
-    : !it.gate ? ""
-    : it.arr ? `No departure of the same registration at this gate. Shown for ${RULES.arrHold} min from arrival.`
-    : `No arrival of the same registration at this gate. Shown from ${RULES.depHold} min before departure.`;
+  const st = { done: "COMPLETED", active: "OCCUPIED", plan: "ESTIMATED" }[it.st];
+  const kindNote = it.arr && it.dep ? "" : !it.gate ? "" : it.arr ? "Expected tow-out upon arrival" : "Expected tow-in prior departure";
   return `<div class="t-head"><b>${esc(it.reg)}</b><span>${esc(it.type)}<span class="chip ${it.st}">${st}</span></span></div>
-    <div class="t-meta">Gate ${it.gate || "unassigned"} occupied ${fmt(it._s)} ~ ${fmt(it._e)} (${it._e - it._s} min)</div>
-    <table><thead><tr><th></th><th>${tl("ST")}</th><th>${tl("ET")}</th><th>${tl("AT")}</th></tr></thead><tbody>${it.arr ? legRow("Arrival", it.arr) : ""}${it.dep ? legRow("Departure", it.dep) : ""}</tbody></table>
+    <div class="t-meta">Gate ${it.gate || "Unassigned"}, occupied ${fmt(it._s)} ~ ${fmt(it._e)} (${it._e - it._s} min)</div>
+    <table><thead><tr><th></th><th>Scheduled</th><th>Changed</th><th>Actual</th></tr></thead><tbody>${it.arr ? legRow("Arrival", it.arr) : ""}${it.dep ? legRow("Departure", it.dep) : ""}</tbody></table>
     ${kindNote ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">${kindNote}</div>` : ""}
-    ${!it.gate ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">This flight has no gate assigned yet.</div>` : ""}
-    ${it.conflict ? `<div class="t-warn">Overlaps with the aircraft before or after at the same gate.</div>` : ""}
-    ${v2Tip(it)}
-    <div class="t-foot">ETA is based on EBIT in IIS. ATA/ATD are based on ABIT/ABOT in IIS.</div>`;
+    ${!it.gate ? `<div class="t-foot" style="border-top:0;margin-top:4px;padding-top:0">Gate not assigned yet.</div>` : ""}
+    ${it.conflict ? `<div class="t-warn">Gate overlap: occupancy overlaps with the previous or next aircraft at this gate.</div>` : ""}
+    <div class="t-foot">The bar uses the actual time if available, otherwise the changed time, otherwise the scheduled time.</div>`;
 }
 let tipOn = false;
 function placeTip(x, y) {
@@ -1274,7 +1114,6 @@ async function load(first) {
     state.win = { start: startAbs - midAbs, end: startAbs - midAbs + WIN.before + WIN.ahead };
     const flights = await Api.flights();
     state.flights = flights;
-    try { if (!$("#viewConn").hidden && cb.records.length) cbRender(); } catch (e) {}      // 운항 데이터가 갱신되면 전광판의 게이트·시각·CONX 를 바로 다시 계산
     state.otp = { a: otpStats(flights, "ARR"), d: otpStats(flights, "DEP") };
     state.items = buildOccupancies(flights).filter(it => (it.gate === "" || GATES.includes(it.gate)) && it._e > state.win.start && it._s < state.win.end);
     const conflicts = analyze(state.items);
@@ -1284,10 +1123,9 @@ async function load(first) {
     if (first) { if ($("#viewGate").hidden) state.pendingInit = true; else initialScroll(); }
     else { gantt.scrollLeft = Math.max(0, keepX - (shift / STEP) * state.u); gantt.scrollTop = keepY; }     // 표시 구간이 밀린 만큼 보정
     updateStamp();
-    
-    if (!$("#viewConn").hidden && cb.records.length) cbRender();
+    if (!$("#viewConn").hidden && cp.records.length) cxRender();
   } catch (err) {
-    gantt.innerHTML = `<div class="empty">Could not load the gate data. ${esc(err.message || "")} Please check the connection and try again.</div>`;
+    gantt.innerHTML = `<div class="empty">Could not load gate data. ${esc(err.message || "")} Please check the connection and try again.</div>`;
   }
 }
 
@@ -1298,10 +1136,10 @@ function updateStamp() {
     const [dp, tp] = state.meta.generatedAt.split("T"); const [Y, M, D] = dp.split("-").map(Number); const [hh, mm] = tp.split(":").map(Number);
     t = new Date(Y, M - 1, D, hh, mm);
     every = state.meta.intervalMin || 5;
-    stale = (Date.now() - t.getTime()) > Math.max(15, every * 3) * 60000;
+    stale = (Date.now() - t.getTime()) > Math.max(5, every * 3) * 60000;
   }
   const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  el.textContent = stale ? `Update delayed · Last updated ${hm} KST` : `Last updated ${hm} KST · Updated every ${every} minutes`;
+  el.textContent = stale ? `Data update is delayed. Last updated ${hm}` : `Last updated ${hm} (updates ${every === 1 ? "every minute" : `every ${every} min`})`;
   el.classList.toggle("stale", stale);
 }
 
@@ -1612,44 +1450,13 @@ function chatAdd(kind, html) {
   chatLog.appendChild(d);
   chatLog.scrollTop = chatLog.scrollHeight;
 }
-let geminiBusy = false;
-const geminiHistory = [];
-function gateSnapshot() {
-  const flights = state.flights.map((f,i) => ({id:String(i),flight:f.flight,dir:f.dir,type:f.type,gate:f.gate,reg:f.reg,apt:f.apt,sched:f.sched,est:f.est,actual:f.actual}));
-  const ids = new Map(state.flights.map((f,i)=>[f,String(i)]));
-  const items = buildOccupancies(state.flights).map((it,i)=>({id:String(i),arr:it.arr?ids.get(it.arr):null,dep:it.dep?ids.get(it.dep):null,gate:it.gate,start:it._s,end:it._e,label:[it.arr?.flight,it.dep?.flight].filter(Boolean).join(' / ')}));
-  const today = localToday();
-  return {generatedAt:state.meta?.generatedAt,now:state.now,coverage:{start:isoToMin(today,state.meta.range.from+'T00:00'),end:isoToMin(today,state.meta.range.to+'T00:00')+1440},flights,items};
+function chatAsk(q) {
+  if (!q.trim()) return;
+  chatAdd("user", esc(q));
+  let a;
+  try { a = answerQuery(q); } catch (e) { a = "답을 만드는 중 오류가 났습니다. 다른 표현으로 다시 물어봐 주세요."; }
+  chatAdd("bot", a || "질문을 입력해 주세요.");
 }
-async function chatAsk(q) {
-  q = q.trim();
-  if (!q || geminiBusy) return;
-  chatAdd('user', esc(q));
-  if (q.length>1000) { chatAdd('bot','질문은 1,000자 이내로 입력해주세요.'); return; }
-  if (new Date().getTimezoneOffset() !== -540) {
-    chatAdd('bot','현재 차트는 기기의 한국시간 설정이 필요합니다. 시간대를 Asia/Seoul로 설정한 뒤 새로고침해주세요.'); return;
-  }
-  if (SB.problem()) { chatAdd('bot',esc(SB.problem())); return; }
-  if (!state.meta?.range || !state.flights.length) { chatAdd('bot','실제 운항 데이터를 불러온 뒤 다시 질문해주세요.'); return; }
-  const stamp = new Date(state.meta.generatedAt+':00+09:00').getTime();
-  if (!Number.isFinite(stamp) || Date.now()-stamp>15*60000) { chatAdd('bot','데이터가 15분 이상 지연되었습니다. 갱신 후 다시 질문해주세요.'); return; }
-  geminiBusy=true;
-  const input=$('#chatInput'); input.disabled=true;
-  chatAdd('bot','현재 차트 데이터를 확인하고 있습니다…');
-  const pending=chatLog.lastElementChild;
-  try {
-    const snapshot=gateSnapshot();
-    const response=await fetch(SB.cfg().url+'/functions/v1/gemini-gate',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.cfg().anonKey},body:JSON.stringify({question:q,history:geminiHistory,snapshot}),signal:AbortSignal.timeout(55000)});
-    const data=await response.json();
-    if(!response.ok) throw Error(data.error||'Gemini 연결을 확인해주세요.');
-    pending.style.whiteSpace='pre-wrap';
-    pending.textContent=data.answer+'\n\n데이터 기준: '+data.generatedAt.replace('T',' ')+' KST';
-    geminiHistory.push({role:'user',text:q},{role:'assistant',text:data.answer});
-    geminiHistory.splice(0,Math.max(0,geminiHistory.length-6));
-  } catch(e) { pending.textContent=e.name==='TimeoutError'?'Gemini 응답 시간이 초과되었습니다. 다시 시도해주세요.':e.message; }
-  finally { geminiBusy=false;input.disabled=false;chatLog.scrollTop=chatLog.scrollHeight; }
-}
-
 function focusItem(it) {
   const W = state.win;
   const top = it.gate
@@ -1665,9 +1472,9 @@ function setChat(open) {
   try { localStorage.setItem("icnChatOpen", open ? "1" : "0"); } catch (e) {}
 }
 (function initChat() {
-  const examples = [["지금 빈 게이트", "지금 비어 있는 게이트는?"], ["시간대별 빈 게이트", "오늘 14:00부터 17:00까지 빈 게이트는?"], ["A350-1000 게이트", "지금 A350-1000이 주기 가능한 빈 게이트는?"], ["지연 항공편", "오늘 15분 이상 지연된 항공편은?"], ["미배정 항공편", "오늘 게이트 미배정 항공편은?"], ["게이트 중첩", "오늘 게이트 점유가 중첩된 곳은?"], ["KE 정시율", "오늘 KE의 A0와 D0는?"]];
+  const examples = [["지금 비어 있는 게이트", "지금 비어 있는 게이트"], ["A350 가능한 빈 게이트", "A350 가능한 빈 게이트"], ["지연 항공편", "지연 항공편"], ["미배정 항공편", "미배정 항공편"], ["게이트 중첩", "게이트 중첩"], ["KE 정시율", "KE 정시율"]];
   $("#chatChips").innerHTML = examples.map(([label, q]) => `<button type="button" data-q="${esc(q)}">${esc(label)}</button>`).join("");
-  chatAdd("bot", `저는 아직 OJT 중인 Gate Planner입니다. 오류가 발생할 수 있으니 꼭 실제로 검증하시기 바랍니다.<br><br>I am a Gate Planner still undergoing on-the-job training (OJT). Errors may occur, so please verify my responses against actual operational information.`);
+  chatAdd("bot", `안녕하세요. 저는 아직 교육중인 Gate Planner입니다. 업무를 배우고 있으니 너무 많은 것을 물어 보지 말아주세요.`);
   $("#chatForm").addEventListener("submit", e => { e.preventDefault(); const i = $("#chatInput"); const q = i.value; i.value = ""; chatAsk(q); });
   $("#chatChips").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (b) chatAsk(b.dataset.q); });
   chatLog.addEventListener("click", e => {
@@ -1746,30 +1553,29 @@ const SB = {
 };
 
 const cp = { records: [] };
+const cx = { parsed: null, showAll: false };
 const cpWhen = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 /* ---- 로그인 화면 ---- */
-const cpSub = () => { const h = typeof location !== "undefined" ? location.hash : ""; return h === "#connection/outbound" ? "out" : h === "#connection/upload" ? "up" : "in"; };
 function cpAuthUi() {
-  const problem = SB.problem(), signed = !!SB.session && !problem, sub = cpSub();
+  const problem = SB.problem(), signed = !!SB.session && !problem;
   $("#cpLogin").hidden = signed;
-  $("#cpApp").hidden = !signed || sub !== "in";
-  $("#cpOut").hidden = !signed || sub !== "out";
-  $("#cpUp").hidden = !signed || sub !== "up";
-  [["in", "#cpMenuIn"], ["out", "#cpMenuOut"], ["up", "#cpMenuUp"]].forEach(([k, id]) => $(id).setAttribute("aria-current", sub === k ? "page" : "false"));
+  $("#cpApp").hidden = !signed;
   $("#cpLoginBtn").disabled = !!problem;
   if (!signed && problem) $("#cpLoginErr").textContent = problem;
   if (signed) $("#cpUser").textContent = SB.session.email;
 }
 function cpHandleError(e) {
   if (/session expired|not signed in/i.test(e.message)) {
-    cp.records = []; cpAuthUi();
+    cp.records = []; cxRender(); cpAuthUi();
     $("#cpLoginErr").textContent = "Your session has expired. Please sign in again.";
-    if (currentView() === "gate2") showView("gate2");
-  }
+  } else $("#cxErr").textContent = e.message;
 }
-async function cpRefresh() { await cbRefresh(); v2Rerender(); }
-function cpEnter() { SB.load(); cpAuthUi(); if (SB.session && !SB.problem()) { cpRefresh(); cbRefresh(); } }
+async function cpRefresh() {
+  try { cp.records = (await SB.rest("arrival_connections?select=*&order=created_at.desc")) || []; cxRender(); }
+  catch (e) { cpHandleError(e); }
+}
+function cpEnter() { SB.load(); cpAuthUi(); if (SB.session && !SB.problem()) cpRefresh(); }
 async function cpDoLogin(email, pw) {
   const err = $("#cpLoginErr"); err.textContent = ""; $("#cpLoginBtn").disabled = true;
   try { await SB.signIn(email, pw); $("#cpPassword").value = ""; cpAuthUi(); await cpRefresh(); }
@@ -1777,6 +1583,90 @@ async function cpDoLogin(email, pw) {
   $("#cpLoginBtn").disabled = !!SB.problem();
 }
 
+/* ---- 환승 연결 정보 읽기 ----
+   파일에서 한 줄씩 보면서 다음 순서로 숫자를 찾습니다. (파일 자체는 저장하지 않고, 찾은 숫자만 저장합니다)
+   1) KE/OZ/LJ/MF/GA/CI 로 시작하는 편명  2) 그 뒤의 영문 3글자(도착지)  3) F, C, Y 인원수(합계가 승객수)  4) Bags 개수 */
+const CX_CARRIERS = ["KE", "OZ", "LJ", "MF", "GA", "CI"];
+const CX_NOT_DEST = new Set(["BAG", "PAX", "TTL", "TOT", "ETA", "ETD", "FLT", "DEP", "ARR"]);
+function parseConnections(text) {
+  const lines = String(text).split(/\r?\n/);
+  /* 머리글 줄(FLT GATE DPRT TO F C Y BAGS)이 있으면 TO 뒤의 열 순서를 그대로 따릅니다. 없으면 F, C, Y, BAGS 순서로 봅니다. */
+  let order = ["F", "C", "Y", "BAGS"];
+  for (const raw of lines) {
+    const L = raw.toUpperCase();
+    if (/\bTO\b/.test(L) && /\bF\b/.test(L) && /\bC\b/.test(L) && /\bY\b/.test(L) && /\bBAGS?\b/.test(L)) {
+      const o = (L.slice(L.search(/\bTO\b/) + 2).match(/\b(F|C|Y|BAGS?)\b/g) || []).map(t => t.startsWith("BAG") ? "BAGS" : t);
+      if (o.length === 4 && new Set(o).size === 4) order = o;
+      break;
+    }
+  }
+  /* 편명 뒤의 DPRT(출발 예정 시각), 도착지, F/C/Y, Bags 를 읽습니다. */
+  const columns = rest => {
+    let dest = "", afterDest = rest, std = "";
+    const dr = /(^|[^A-Z0-9])([A-Z]{3})(?![A-Z0-9])/g;
+    let m;
+    while ((m = dr.exec(rest))) {
+      if (CX_NOT_DEST.has(m[2])) continue;
+      dest = m[2]; afterDest = rest.slice(m.index + m[0].length);
+      const tm = [...rest.slice(0, m.index).matchAll(/(^|[^0-9:])([01]?\d|2[0-3])(?::?)([0-5]\d)(?![0-9])/g)].pop();   // 도착지 바로 앞의 시각이 DPRT
+      if (tm) std = `${pad(+tm[2])}:${tm[3]}`;
+      break;
+    }
+    let f = 0, c = 0, y = 0, bags = 0, gotCls = false, gotBags = false;
+    const lab = afterDest.match(/F\s*\/\s*C\s*\/\s*Y\s*[:=]?\s*(\d+)[\/\-,\s]+(\d+)[\/\-,\s]+(\d+)/);        // "F/C/Y 1/2/30"
+    const grab = k => { const r = afterDest.match(new RegExp(`(^|[^A-Z0-9])${k}\\s*[:=]?\\s*(\\d+)`)); if (r) { gotCls = true; return +r[2]; } return 0; };
+    const bm = afterDest.match(/BAGS?\s*[:=]?\s*(\d+)/) || afterDest.match(/(\d+)\s*BAGS?(?![A-Z])/);       // "BAGS 38", "38 BAGS"
+    if (lab) { gotCls = true; f = +lab[1]; c = +lab[2]; y = +lab[3]; }
+    else { f = grab("F"); c = grab("C"); y = grab("Y"); }                                                    // "F1 C2 Y30"
+    if (bm) { bags = +bm[1]; gotBags = true; }
+    if (!gotCls) { const t = afterDest.match(/(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/); if (t) { gotCls = true; f = +t[1]; c = +t[2]; y = +t[3]; } }     // "1/2/30"
+    if (!gotCls && !gotBags) {                                         // 머리글처럼 숫자만 나열된 경우: 0 1 0 1  ->  F, C, Y, BAGS 순서
+      const nums = (afterDest.match(/\d+/g) || []).map(Number);
+      if (nums.length) {
+        const val = {}; order.forEach((k, i) => { if (i < nums.length) val[k] = nums[i]; });
+        f = val.F || 0; c = val.C || 0; y = val.Y || 0; bags = val.BAGS || 0;
+        gotCls = nums.length >= 3; gotBags = nums.length >= 4;
+      }
+    }
+    return { dest, std, f, c, y, bags, gotCls, gotBags };
+  };
+  const byKey = new Map(), numeric = [], warn = [];
+  let ignored = 0;
+  lines.forEach((raw, idx) => {
+    const L = raw.toUpperCase();
+    if (!L.trim()) return;
+    const fm = L.match(new RegExp(`(^|[^A-Z0-9])(${CX_CARRIERS.join("|")})\\s{0,2}0*(\\d{1,4})([A-Z])?(?![A-Z0-9])`));
+    if (!fm) {
+      /* 7924 처럼 글자 없이 숫자만 있는 편명은 DL 코드셰어 번호입니다. 도착지와 DPRT 가 같은 KE/OZ... 편에 합칩니다. */
+      const nm = L.match(/^\s*(?:DL\s*)?(\d{3,4})(?=\s)/);
+      if (nm) {
+        const r = columns(L.slice(nm[0].length));
+        if (r.dest && r.std && r.gotCls) { numeric.push({ no: nm[1], line: idx + 1, ...r }); return; }
+      }
+      ignored++; return;                                              // 그 밖의 줄(다른 항공사, 머리글 등)은 읽지 않음
+    }
+    const flight = fm[2] + fm[3] + (fm[4] || "");
+    const r = columns(L.slice(fm.index + fm[0].length));
+    if (!r.dest) warn.push(`Line ${idx + 1}: destination not found`);
+    if (!r.gotCls) warn.push(`Line ${idx + 1}: F/C/Y numbers not found`);
+    if (!r.gotBags) warn.push(`Line ${idx + 1}: Bags not found`);
+    const key = `${flight}|${r.std}`;
+    const cur = byKey.get(key) || { flight, dest: "", std: r.std, pax: 0, bags: 0, f: 0, c: 0, y: 0 };
+    cur.dest = cur.dest || r.dest; cur.pax += r.f + r.c + r.y; cur.bags += r.bags; cur.f += r.f; cur.c += r.c; cur.y += r.y;
+    byKey.set(key, cur);
+  });
+  const rows = [...byKey.values()], unmatched = [];
+  let merged = 0;
+  numeric.forEach(n => {
+    const cand = rows.filter(r => r.dest === n.dest && r.std && r.std === n.std);
+    if (cand.length === 1) {
+      const t = cand[0];
+      t.pax += n.f + n.c + n.y; t.bags += n.bags; t.f += n.f; t.c += n.c; t.y += n.y;
+      (t.via = t.via || []).push("DL" + n.no); merged++;
+    } else unmatched.push({ no: n.no, dest: n.dest, std: n.std, pax: n.f + n.c + n.y, bags: n.bags, why: cand.length ? "more than one flight with the same destination and time" : "no flight with the same destination and time" });
+  });
+  return { rows, warn, ignored, merged, unmatched };
+}
 function normEta(s) {
   const m = String(s).trim().match(/^(\d{1,2}):?(\d{2})$/);
   if (!m) return null;
@@ -1787,544 +1677,175 @@ function resolveEta(hhmm) {
   const [h, m] = hhmm.split(":").map(Number), now = new Date();
   return [-1, 0, 1].map(d => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
 }
+const cxSameFlight = (apiFlight, f) => { const x = String(apiFlight).toUpperCase(); return x === f || (x.length === f.length + 1 && x.startsWith(f) && /[A-Z]/.test(x[x.length - 1])); };
+/* 환승편 ETD: Gate Planner 데이터의 출발 시각(실제, 변경, 예정 순)을 씁니다.
+   1) 파일의 DPRT(예정 시각)와 도착지가 같은 출발편  2) 편명이 같은 출발편  3) 둘 다 없으면 파일의 DPRT 를 그대로 사용 */
+function cxEtd(r, etaMin) {
+  const deps = state.flights.filter(l => l.dir === "DEP");
+  let std = null;
+  if (r.std) {
+    const [h, mi] = r.std.split(":").map(Number), base = Math.floor(etaMin / 1440) * 1440;
+    for (const k of [-1, 0, 1, 2]) { const t = base + k * 1440 + h * 60 + mi; if (t >= etaMin - 120) { std = t; break; } }   // ETA 보다 2시간 이전부터 가장 가까운 시각
+  }
+  if (std != null && r.dest) {
+    const c = deps.filter(l => l.apt === r.dest && Math.abs(l.sched - std) <= 30)
+      .sort((a, b) => (cxSameFlight(b.flight, r.flight) - cxSameFlight(a.flight, r.flight)) || Math.abs(a.sched - std) - Math.abs(b.sched - std));
+    if (c.length) return { t: eff(c[0]), leg: c[0], src: "gate" };
+  }
+  const same = deps.filter(l => cxSameFlight(l.flight, r.flight));
+  if (same.length) {
+    const pick = std != null ? same.filter(l => Math.abs(l.sched - std) <= 120).sort((a, b) => Math.abs(a.sched - std) - Math.abs(b.sched - std))[0]
+      : (same.map(l => ({ l, t: eff(l) })).sort((a, b) => a.t - b.t).find(x => x.t >= etaMin - 180) || {}).l;
+    if (pick) return { t: eff(pick), leg: pick, src: "gate" };
+  }
+  return std != null ? { t: std, leg: null, src: "file" } : null;
+}
 function cxStatus(mins) {
   if (mins < 30) return { label: "** MIS CONX **", cls: "mis" };
   if (mins < 45) return { label: "** NEED TO CHECK ETA CHANGE **", cls: "chk" };
   if (mins < 60) return { label: "**COVER SAME FLIGHT WITH M/A**", cls: "cover" };
   return null;
 }
+
+/* ---- 화면 그리기 ---- */
+function cxPreview() {
+  const el = $("#cxPreview"), p = cx.parsed;
+  if (!p) { el.innerHTML = ""; return; }
+  if (!p.rows.length) { el.innerHTML = `<b>No connecting flights were recognized.</b> Lines checked: ${p.ignored}. Please check the file.`; return; }
+  const pax = p.rows.reduce((s, r) => s + r.pax, 0), bags = p.rows.reduce((s, r) => s + r.bags, 0);
+  el.innerHTML = `Recognized <b>${p.rows.length}</b> connecting flights, <b>${pax}</b> pax, <b>${bags}</b> bags. Lines not read: ${p.ignored}.<br>` +
+    p.rows.map(r => `${esc(r.flight)} ${esc(r.dest || "—")}${r.std ? " " + esc(r.std) : ""} ${r.pax}/${r.bags}`).join(", ") +
+    (p.merged ? `<br>DL codeshare lines merged into the matching flight (same destination and time): <b>${p.merged}</b>.` : "") +
+    (p.unmatched.length ? `<br><b>Not counted</b> (no matching flight): ${p.unmatched.map(u => `DL${esc(u.no)} ${esc(u.dest)} ${esc(u.std)} (${u.pax} pax, ${u.bags} bags${u.why.startsWith("more") ? ", " + esc(u.why) : ""})`).join(", ")}.` : "") +
+    (p.warn.length ? `<br><b>Please check:</b> ${esc(p.warn.slice(0, 5).join("; "))}${p.warn.length > 5 ? ` (+${p.warn.length - 5} more)` : ""}` : "");
+}
+function cxEtdNote(x) {
+  if (!x.etd) return "";
+  if (x.etd.src === "file") return `<br><small>STD from file (not in Gate Planner)</small>`;
+  const l = x.etd.leg, notes = [];
+  if (eff(l) !== l.sched) notes.push(`STD ${fmt(l.sched)}`);
+  if (!cxSameFlight(l.flight, x.r.flight)) notes.push(`as ${esc(l.flight)}`);
+  return notes.length ? `<br><small>${notes.join(", ")}</small>` : "";
+}
+function cxRender() {
+  const box = $("#cxResults"), recs = cp.records;
+  if (!recs.length) { box.innerHTML = `<div class="cp-empty">No arrival flight details yet. Enter the flight and ETA, attach the .txt file and press Update.</div>`; return; }
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  let html = `<div class="cx-allbar"><label><input type="checkbox" id="cxAll"${cx.showAll ? " checked" : ""}> Also show flights with 60 minutes or more</label></div>`;
+  html += recs.map(rec => {
+    const etaMin = Math.round((new Date(rec.eta_at).getTime() - midnight.getTime()) / 60000);
+    const items = (rec.rows || []).map(r => {
+      const etd = cxEtd(r, etaMin), mins = etd ? etd.t - etaMin : null;
+      return { r, etd, mins, st: mins == null ? null : cxStatus(mins) };
+    }).sort((a, b) => (a.mins == null) - (b.mins == null) || a.mins - b.mins || a.r.flight.localeCompare(b.r.flight));
+    const shown = items.filter(x => cx.showAll || x.mins == null || x.st);
+    const cnt = k => items.filter(x => x.st && x.st.cls === k);
+    const tot = list => `${list.length} flights, ${list.reduce((s, x) => s + x.r.pax, 0)} pax, ${list.reduce((s, x) => s + x.r.bags, 0)} bags`;
+    const sum = [["mis", "MIS CONX"], ["chk", "NEED TO CHECK ETA CHANGE"], ["cover", "COVER SAME FLIGHT WITH M/A"]].filter(([k]) => cnt(k).length)
+      .map(([k, n]) => `<span class="cx-badge cx-${k}">${n}</span> ${tot(cnt(k))}`).join(" &nbsp; ");
+    const body = shown.length ? shown.map(x => `<tr class="${x.st ? "cx-row-" + x.st.cls : ""}">
+        <td><b>${esc(x.r.flight)}</b></td><td>${esc(x.r.dest || "—")}${x.r.std ? ` <small>${esc(x.r.std)}</small>` : ""}</td>
+        <td>${x.r.pax} <small>F${x.r.f}/C${x.r.c}/Y${x.r.y}</small>${x.r.via && x.r.via.length ? `<br><small>incl. ${esc(x.r.via.join(", "))}</small>` : ""}</td><td>${x.r.bags}</td>
+        <td>${x.etd ? fmt(x.etd.t) : "N/A"}${cxEtdNote(x)}</td><td>${x.mins == null ? "—" : x.mins + " min"}</td>
+        <td>${x.st ? `<span class="cx-badge cx-${x.st.cls}">${x.st.label}</span>` : x.mins == null ? `<span class="cx-badge cx-na">ETD not found in Gate Planner</span>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="cp-empty">No connecting flight is under 60 minutes.</td></tr>`;
+    const left = Math.max(0, Math.floor((new Date(rec.expires_at).getTime() - Date.now()) / 60000));
+    return `<div class="cx-rec">
+      <div class="cx-head"><h3>${esc(rec.arrival_flight)} &nbsp;ETA ${esc(rec.eta_time)}</h3>
+        <div class="cx-meta">Updated by ${esc(rec.created_by_email || "")} at ${cpWhen(rec.created_at)}, discarded at ${cpWhen(rec.expires_at)} (${Math.floor(left / 60)}h ${left % 60}m left)
+          <button type="button" class="btn ghost small" data-rid="${esc(rec.id)}">Discard now</button></div></div>
+      <div class="cx-sum">${sum || "No connecting flight is under 60 minutes."}</div>
+      <div class="tablewrap"><table class="plain cx-table"><thead><tr><th>Connecting flight</th><th>Dest / STD</th><th>Pax</th><th>Bags</th><th>ETD</th><th>Connection time</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>
+    </div>`;
+  }).join("");
+  box.innerHTML = html;
+}
+
+/* ---- 저장과 삭제 ---- */
+function cxResetForm() {
+  ["#cxFlight", "#cxEta", "#cxFile"].forEach(s => { $(s).value = ""; });
+  cx.parsed = null; cxPreview(); $("#cxErr").textContent = "";
+}
+async function cxSave() {
+  const err = $("#cxErr"); err.textContent = "";
+  const num = $("#cxFlight").value.trim().toUpperCase().replace(/^DL/, "");
+  if (!/^[0-9A-Z]{1,5}$/.test(num)) { err.textContent = "Enter the arrival flight number, for example 1234."; return; }
+  const eta = normEta($("#cxEta").value);
+  if (!eta) { err.textContent = "Enter the ETA as HH:MM, for example 14:35."; return; }
+  if (!cx.parsed) { err.textContent = "Attach the arrival connection details (.txt) first."; return; }
+  if (!cx.parsed.rows.length) { err.textContent = "No connecting flights were recognized in the attached file."; return; }
+  if (cx.parsed.rows.length > 300) { err.textContent = "Too many connecting flights (maximum 300)."; return; }
+  const flight = "DL" + num;
+  $("#cxSubmit").disabled = true;
+  try {
+    const saved = await SB.rest("arrival_connections", { method: "POST", body: { arrival_flight: flight, eta_time: eta, eta_at: resolveEta(eta).toISOString(), rows: cx.parsed.rows }, prefer: "return=representation" });
+    const id = saved && saved[0] && saved[0].id;
+    if (id) await SB.rest(`arrival_connections?arrival_flight=eq.${encodeURIComponent(flight)}&id=neq.${encodeURIComponent(id)}`, { method: "DELETE", prefer: "return=minimal" });   // 같은 도착편의 이전 입력은 지웁니다
+    cxResetForm(); await cpRefresh();
+  } catch (e) { cpHandleError(e); }
+  $("#cxSubmit").disabled = false;
+}
+
 $("#cpLoginForm").addEventListener("submit", e => { e.preventDefault(); cpDoLogin($("#cpEmail").value.trim(), $("#cpPassword").value); });
-$("#cpSignOut").addEventListener("click", async () => { await SB.signOut(); cb.records = []; cbReset(); cbRender(); cpAuthUi(); });
-setInterval(() => { if (!$("#viewConn").hidden && SB.session && !SB.problem()) cpRefresh(); }, 30000);
-
-/* ====================================================================
-   Data upload: 환승 연결 리포트(.txt) -> Supabase(dl_conx_boards) -> FIDS 전광판
-   - 파일은 이 브라우저 안에서만 읽습니다. 저장되는 것은 읽어 낸 숫자뿐이고 24시간 뒤 자동 삭제됩니다.
-   - 게이트와 ETA 는 저장하지 않고, 화면을 그릴 때마다 Gate Planner 데이터(state.flights)에서 찾아 CONX 를 다시 계산합니다.
-   - 파일 내용은 신뢰할 수 없는 입력으로 보고 형식을 검사해 읽으며, 화면에 낼 때는 항상 esc() 를 거칩니다.
-==================================================================== */
-const cb = { records: [], parsed: null };
-function cbReset() { cb.parsed = null; $("#cbStatus").innerHTML = ""; $("#cbErr").textContent = ""; }
-
-/* 리포트 읽기: 리포트의 모든 줄은 DL 편으로 연결되는 "도착" 편입니다.
-   - 항공사 코드가 있는 줄:  "KE 864  0420 PEK -- C F W Y"   (편명, 도착 시각, 출발지, 클래스별 인원)
-   - 항공사 코드가 없는 줄(DL 코드셰어 번호): "7937 GATE ARVL FRM STATUS C F W Y" + "--" 줄 + "TTL ... BAGS" 줄 (TTL 줄의 숫자를 씁니다)
-     ARVL 이 IN 이면 이미 도착했다는 뜻이고, 시각(예: 1655)이면 도착 시각입니다.
-   - 맨 위 합계:  "TTL 15 8 14 67   BAG TTL- 142" */
-function cbParseReport(text) {
-  const out = { report: "", totals: null, inbound: [], carrier: [] };
-  let cur = null, ignored = 0;
-  for (const raw of String(text).split(/\r?\n/)) {
-    const U = raw.toUpperCase().replace(/\s+$/, "");
-    if (!U.trim()) continue;
-    let m;
-    if ((m = U.match(/CONNECTIONS\s+(?:TO|FROM)\s+(\S+)/))) { out.report = m[1].slice(0, 20); continue; }
-    if ((m = U.match(/^\s*TTL\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+).*BAG\s*TTL-?\s*(\d+)/))) { out.totals = { c: +m[1], f: +m[2], w: +m[3], y: +m[4], bags: +m[5] }; continue; }
-    if ((m = U.match(/^\s*([A-Z]{2})\s*(\d{1,4})([A-Z])?\s+(\d{4})\s+([A-Z]{3})\s+(?:--|[A-Z]{2})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$/))) {
-      cur = null;
-      if (out.carrier.length < 300) out.carrier.push({ flight: m[1] + m[2] + (m[3] || ""), time: m[4], origin: m[5], c: +m[6], f: +m[7], w: +m[8], y: +m[9] });
-      continue;
-    }
-    if ((m = U.match(/^\s*(\d{3,4})(\*{0,2})\s+(.+)$/))) {
-      const toks = m[3].split(/\s+/);
-      const oi = toks.findIndex(t => /^[A-Z]{3}$/.test(t));
-      if (oi < 0) { ignored++; continue; }
-      const pre = toks.slice(0, oi);
-      const arvl = pre.find(t => t === "IN" || /^\d{4}$/.test(t)) || "";
-      const gate = pre.find(t => t !== arvl) || "";
-      const n = toks.slice(oi + 1).filter(t => /^\d+$/.test(t)).map(Number);
-      cur = { flt: m[1], star: m[2].length > 0, frm: toks[oi], arvl, gate: gate.slice(0, 6), c: n[0] || 0, f: n[1] || 0, w: n[2] || 0, y: n[3] || 0, bags: 0 };
-      if (out.inbound.length < 300) out.inbound.push(cur);
-      continue;
-    }
-    if (cur && (m = U.match(/^\s*TTL\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*(\d+)?\s*$/))) { cur.c = +m[1]; cur.f = +m[2]; cur.w = +m[3]; cur.y = +m[4]; cur.bags = m[5] ? +m[5] : 0; cur = null; continue; }
-    if (/^\s*--\s+\d+/.test(U)) continue;
-    ignored++;
+$("#cxForm").addEventListener("submit", e => { e.preventDefault(); cxSave(); });
+$("#cxFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0];
+  $("#cxErr").textContent = "";
+  if (!f) { cx.parsed = null; cxPreview(); return; }
+  if (f.size > 2000000) { cx.parsed = null; cxPreview(); $("#cxErr").textContent = "The file is too large (maximum 2 MB)."; return; }
+  try { cx.parsed = parseConnections(await f.text()); } catch (err) { cx.parsed = null; $("#cxErr").textContent = "The file could not be read."; }
+  cxPreview();
+});
+$("#cpRefresh").addEventListener("click", cpRefresh);
+$("#cpSignOut").addEventListener("click", async () => { await SB.signOut(); cp.records = []; cxResetForm(); cxRender(); cpAuthUi(); });
+$("#cxResults").addEventListener("change", e => { if (e.target && e.target.id === "cxAll") { cx.showAll = !!e.target.checked; cxRender(); } });
+$("#cxResults").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-rid]"); if (!b) return;
+  if (b.dataset.armed !== "1") {                                            // 삭제는 두 번 눌러야 실행됩니다
+    b.dataset.armed = "1"; b.textContent = "Confirm discard";
+    setTimeout(() => { b.dataset.armed = ""; b.textContent = "Discard now"; }, 4000);
+    return;
   }
-  out.ignored = ignored;
-  out.kind = "OUT";
-  return out;
-}
-
-/* Inbound 보드용 리포트: "OUTBOUND - CONNECTING FROM 173/27NOV IN ICN" (DL173 도착편에서 환승하는 승객이 타는 출발편 목록)
-   헤더 "FLT GATE DPRT TO F Y BAGS" 의 열 이름 순서대로 TO 뒤의 숫자를 읽습니다. 한 줄이 출발편 하나입니다.
-   항공사 코드가 없는 번호(7872)는 DL 코드셰어 번호입니다. 결과는 OUT 리포트와 같은 모양(inbound = 코드 없는 편, carrier = 코드 있는 편)으로 돌려줍니다. */
-function cbParseConnFrom(text) {
-  const out = { kind: "IN", report: "", flightNo: "", totals: null, inbound: [], carrier: [], ignored: 0 };
-  let cols = ["F", "Y", "BAGS"];
-  for (const raw of String(text).split(/\r?\n/)) {
-    const U = raw.toUpperCase().replace(/\s+$/, "");
-    if (!U.trim()) continue;
-    let m;
-    if ((m = U.match(/CONNECTING\s+FROM\s+(\d{1,4}[A-Z]?)\s*\/\s*(\S+)/))) {
-      out.flightNo = m[1]; out.report = m[2].slice(0, 20);
-      const t = U.match(/TTL-?\s*(\d+)/); if (t) out.totals = { pax: +t[1], bags: 0 };
-      continue;
-    }
-    if ((m = U.match(/BAG\s*TTL-?\s*(\d+)/))) { out.totals = Object.assign(out.totals || { pax: 0 }, { bags: +m[1] }); continue; }
-    if (/\bFLT\b/.test(U) && /\bTO\b/.test(U)) {                              // 머리글: TO 뒤의 열 이름 순서
-      const names = (U.slice(U.search(/\bTO\b/) + 2).match(/\b(F|C|W|Y|BAGS?)\b/g) || []).map(x => x.startsWith("BAG") ? "BAGS" : x);
-      if (names.length && names.includes("BAGS")) cols = names;
-      continue;
-    }
-    m = U.match(/^\s*(?:([A-Z]{2})\s*)?(\d{1,4}[A-Z]?)(\*{0,2})\s+(?:([A-Z]?\d{1,3}[A-Z]?)\s+)?(\d{4})\s+([A-Z]{3})((?:\s+\d+)+)\s*$/);
-    if (!m) { out.ignored++; continue; }
-    const nums = m[7].trim().split(/\s+/).map(Number), v = { F: 0, C: 0, W: 0, Y: 0, BAGS: 0 };
-    if (nums.length === cols.length) cols.forEach((k, i) => { v[k] = nums[i]; });
-    else { v.BAGS = nums[nums.length - 1]; nums.slice(0, -1).forEach((n, i) => { v[cols.filter(k => k !== "BAGS")[i] || "Y"] += n; }); }
-    const row = { c: v.C, f: v.F, w: v.W, y: v.Y, bags: v.BAGS };
-    if (m[1]) { if (out.carrier.length < 300) out.carrier.push(Object.assign({ flight: m[1] + m[2], time: m[5], origin: m[6] }, row)); }
-    else if (out.inbound.length < 300) out.inbound.push(Object.assign({ flt: m[2], star: m[3].length > 0, frm: m[6], arvl: m[5], gate: (m[4] || "").slice(0, 6) }, row));
-  }
-  return out;
-}
-function cbParseAny(text) { return /CONNECTING\s+FROM/i.test(text) ? cbParseConnFrom(text) : cbParseReport(text); }
-
-/* Gate Planner 데이터(공공데이터 API)에서 연결편 찾기
-   - 7937 같은 번호는 DL 코드셰어 번호입니다. 스크립트가 data.js 에 실제 운항사 편명(flight)과 코드셰어 편명 목록(cs)을 함께 담으므로,
-     cs 에서 DL 번호를 찾으면 실제 운항사 편(예: KE600)의 게이트와 시각을 알 수 있습니다.
-   - dir === "OUT"(DL 출발편 보드): 연결편은 도착편(ARR), "IN"(DL 도착편 보드): 연결편은 출발편(DEP) */
-const cbNorm = f => String(f || "").toUpperCase().replace(/\s+/g, "").replace(/^([A-Z0-9]{2})0+(?=\d)/, "$1");
-const cbTod = m => ((m % 1440) + 1440) % 1440;
-function cbFindLeg(key, hhmm, ref, isIn, dir) {
-  const want = dir === "OUT" ? "ARR" : "DEP";
-  const c = (state.flights || []).filter(l => l.dir === want && (cbNorm(l.flight) === key || (l.cs || []).some(n => cbNorm(n) === key)));
-  if (!c.length) return null;
-  const nearRef = (a, b) => Math.abs(eff(a) - ref) - Math.abs(eff(b) - ref);
-  /* 같은 편명이 어제·오늘·내일 모두 있으므로 날짜는 연결 방향으로 고릅니다.
-     OUT(DL 출발편): 출발 기준 시각보다 먼저 도착하는 편만 (ETD 보다 2시간까지 늦은 편은 연결 실패 확인용으로 포함)
-     IN (DL 도착편): 도착 기준 시각보다 나중에 출발하는 편만 (ETA 보다 2시간까지 이른 편 포함) */
-  const inWin = l => dir === "OUT" ? (eff(l) <= ref + 120 && eff(l) >= ref - 1440) : (eff(l) >= ref - 120 && eff(l) <= ref + 1440);
-  if (/^\d{4}$/.test(hhmm)) {                                                  // 시각이 있으면 예정 시각이 90분 안인 편만
-    const t = +hhmm.slice(0, 2) * 60 + +hhmm.slice(2);
-    const near = c.filter(l => { const k = Math.abs(cbTod(l.sched) - t); return Math.min(k, 1440 - k) <= 90 && inWin(l); });
-    return near.length ? near.sort(nearRef)[0] : null;
-  }
-  const win = c.filter(inWin);
-  if (isIn) { const past = win.filter(l => eff(l) <= state.now + 30); return past.length ? past.sort((a, b) => eff(b) - eff(a))[0] : null; }   // IN(이미 도착): 가장 최근에 도착한 편
-  return win.length ? win.sort(nearRef)[0] : null;
-}
-/* 연결편 목록 만들기: 코드 없는 DL 번호 편은 같은 항공편(코드 있는 편)이 있으면 합산합니다.
-   같은 편 판단: 1) Gate Planner 데이터에서 같은 항공편으로 찾아질 때  2) 데이터가 없으면 출발지가 같고 시각이 30분 안일 때
-   3) 데이터가 없고 IN 이면 같은 출발지의 코드 있는 편이 하나뿐일 때
-   CONX: OUT 보드는 입력한 ETD - 도착편 ETA, IN 보드는 출발편 ETD - 입력한 ETA */
-function cbBuild(d, ref, dir) {
-  const hm = h => /^\d{4}$/.test(h) ? +h.slice(0, 2) * 60 + +h.slice(2) : null;
-  const tdiff = (x, y) => { const k = Math.abs(x - y); return Math.min(k, 1440 - k); };
-  const car = (d.carrier || []).map(r => ({ r, leg: cbFindLeg(cbNorm(r.flight), r.time, ref, false, dir), nums: [] }));
-  const alone = [];
-  for (const r of d.inbound || []) {
-    const isIn = r.arvl === "IN" && dir === "OUT";
-    const leg = cbFindLeg("DL" + String(r.flt).replace(/^0+/, ""), r.arvl, ref, isIn, dir);
-    let host = null;
-    if (leg) host = car.find(k => k.leg && (k.leg === leg || (cbNorm(k.leg.flight) === cbNorm(leg.flight) && k.leg.sched === leg.sched)));
-    if (!host && !leg) {
-      const sameFrm = car.filter(k => k.r.origin === r.frm);
-      const t = hm(r.arvl);
-      host = t != null ? sameFrm.find(k => tdiff(hm(k.r.time), t) <= 30) : (isIn && sameFrm.length === 1 ? sameFrm[0] : null);
-    }
-    if (host) host.nums.push({ r, leg }); else alone.push({ r, leg });
-  }
-  const rows = [];
-  for (const k of car) {
-    const all = [k.r, ...k.nums.map(n => n.r)];
-    const sum = key => all.reduce((a, x) => a + (+x[key] || 0), 0);
-    rows.push({ label: k.r.flight, cs: k.nums.map(n => "DL" + n.r.flt), star: k.nums.some(n => n.r.star), frm: k.r.origin, leg: k.leg || (k.nums.find(n => n.leg) || {}).leg || null,
-      fileTime: k.r.time, c: sum("c"), f: sum("f"), w: sum("w"), y: sum("y"), bags: (k.r.bags != null || k.nums.length) ? (k.r.bags || 0) + k.nums.reduce((a, n) => a + n.r.bags, 0) : null, isIn: false });
-  }
-  for (const x of alone) rows.push({ label: x.leg ? x.leg.flight : "DL" + x.r.flt, cs: x.leg ? ["DL" + x.r.flt] : [], star: x.r.star, frm: x.r.frm, leg: x.leg,   // 실제 운항사 편명을 찾았으면 그 편명으로 표시
-    fileTime: /^\d{4}$/.test(x.r.arvl) ? x.r.arvl : "", c: x.r.c, f: x.r.f, w: x.r.w, y: x.r.y, bags: x.r.bags, isIn: x.r.arvl === "IN" && dir === "OUT" });
-  return rows.map(x => {
-    let t = x.leg ? eff(x.leg) : null, src = x.leg ? "api" : "";
-    if (t == null && /^\d{4}$/.test(x.fileTime)) {
-      t = Math.floor(ref / 1440) * 1440 + hm(x.fileTime);
-      if (dir === "OUT") { if (t > ref + 120) t -= 1440; } else if (t < ref - 120) t += 1440;     // OUT: ETD 이전(최대 2시간 늦은 편 포함)의 가장 가까운 도착, IN: ETA 이후(최대 2시간 이른 편 포함)의 가장 가까운 출발
-      src = "file";
-    }
-    return Object.assign(x, { t, src, conx: t == null ? null : (dir === "OUT" ? ref - t : t - ref), pax: x.c + x.f + x.w + x.y });
+  try { await SB.rest(`arrival_connections?id=eq.${encodeURIComponent(b.dataset.rid)}`, { method: "DELETE", prefer: "return=minimal" }); await cpRefresh(); }
+  catch (err) { cpHandleError(err); }
+});
+/* 미리보기에서만: 시험용 샘플 파일 내려받기 */
+if (window.__icnMock) {
+  $("#cxSample").hidden = false;
+  $("#cxSample").addEventListener("click", () => {
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    const deps = state.flights.filter(l => l.dir === "DEP" && /^(KE|OZ|LJ)/.test(l.flight) && eff(l) > nowMin + 20 && eff(l) < nowMin + 240).sort((a, b) => eff(a) - eff(b));
+    const seen = new Set(), pick = [];
+    for (const l of deps) { if (!seen.has(l.flight)) { seen.add(l.flight); pick.push(l); } if (pick.length === 6) break; }
+    const eta = pick.length ? eff(pick[0]) - 20 : nowMin + 60;
+    const lines = ["FLT GATE DPRT  TO            F    C    Y               BAGS", "  7924      1845 CNX            0    1    0                 1", ""];
+    const hhmm = t => `${pad(Math.floor(t / 60) % 24)}${pad(t % 60)}`;
+    pick.forEach((l, i) => lines.push(`${l.flight.slice(0, 2)}${l.flight.length < 6 ? " " : ""}${l.flight.slice(2)}`.padEnd(8) + `    ${hhmm(l.sched)} ${l.apt || "NRT"}`.padEnd(24) + `${i % 2}`.padStart(4) + `${2 + i}`.padStart(5) + `${10 + i * 7}`.padStart(5) + `${14 + i * 9}`.padStart(18)));
+    lines.unshift(`(demo sample, enter ETA ${pad(Math.floor(eta / 60) % 24)}:${pad(eta % 60)})`);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }));
+    a.download = "sample-arrival-connections.txt"; a.click(); URL.revokeObjectURL(a.href);
   });
 }
-function cbPreview() {
-  const p = cb.parsed, el = $("#cbStatus"), err = $("#cbErr");
-  if (!p) { el.innerHTML = ""; return; }
-  if (!p.inbound.length && !p.carrier.length) { el.innerHTML = "<b>No connecting flights were recognized.</b> Please check the file."; return; }
-  const all = [...p.inbound, ...p.carrier];
-  const pax = all.reduce((a, r) => a + r.c + r.f + r.w + r.y, 0), bags = all.reduce((a, r) => a + (r.bags || 0), 0);
-  el.innerHTML = `Recognized <b>${all.length}</b> connecting flights (<b>${p.carrier.length}</b> with an airline code, <b>${p.inbound.length}</b> DL-numbered codeshare), <b>${pax}</b> pax and <b>${bags}</b> bags${p.report ? ` · report ${esc(p.report)}` : ""}. Codeshare flights are matched to the operating flight and added to the same flight when the board is shown.${p.ignored ? ` Lines not read: ${p.ignored}.` : ""}`;
-  err.textContent = "";
-  const want = cbDir() === "OUT" ? "OUT" : "IN";
-  if (p.kind && p.kind !== want) err.textContent = p.kind === "IN" ? "This report is for an Inbound board (connecting departures). Select Inbound." : "This report is for an Outbound board (connecting arrivals). Select Outbound.";
-  else if (p.kind === "IN" && p.flightNo) {
-    const typed = $("#cbFlight").value.trim().toUpperCase().replace(/^DL/, "").replace(/^0+/, "");
-    if (typed && typed !== p.flightNo.replace(/^0+/, "")) err.textContent = `The report is for DL${p.flightNo}, but you entered DL${typed}. Please check.`;
-  }
-}
+setInterval(() => { if (!$("#viewConn").hidden && SB.session && !SB.problem()) cpRefresh(); }, 30000);
 
-function cbDir() { const r = document.querySelector('input[name="cbDir"]:checked'); return r ? r.value : "IN"; }
-function cbDirUi() {
-  if (cb.parsed) cbPreview();
-  const out = cbDir() === "OUT";
-  $("#cbFlightLbl").textContent = out ? "DL departure flight" : "DL arrival flight";
-  $("#cbTimeLbl").textContent = out ? "ETD (HH:MM)" : "ETA (HH:MM)";
-}
-async function cbSave() {
-  const err = $("#cbErr"); err.textContent = "";
-  const dir = cbDir(), out = dir === "OUT";
-  const num = $("#cbFlight").value.trim().toUpperCase().replace(/^DL/, "");
-  if (!/^[0-9]{1,4}[A-Z]?$/.test(num)) { err.textContent = `Enter the DL ${out ? "departure" : "arrival"} flight number, for example 188.`; return; }
-  const t = normEta($("#cbTime").value);
-  if (!t) { err.textContent = `Enter the ${out ? "ETD" : "ETA"} as HH:MM, for example 14:35.`; return; }
-  if (!cb.parsed) { err.textContent = "Attach the connection report (.txt) first."; return; }
-  if (!cb.parsed.inbound.length && !cb.parsed.carrier.length) { err.textContent = "No connecting flights were recognized in the attached file."; return; }
-  const flight = "DL" + num, d = cb.parsed;
-  if (d.kind && d.kind !== dir) { err.textContent = d.kind === "IN" ? "This report is for an Inbound board. Select Inbound." : "This report is for an Outbound board. Select Outbound."; return; }
-  $("#cbSave").disabled = true;
-  try {
-    const saved = await SB.rest("dl_conx_boards", { method: "POST", body: { direction: dir, dl_flight: flight, time_hhmm: t, time_at: resolveEta(t).toISOString(), report_date: d.report, data: { totals: d.totals, inbound: d.inbound, carrier: d.carrier } }, prefer: "return=representation" });
-    const id = saved && saved[0] && saved[0].id;
-    if (id) await SB.rest(`dl_conx_boards?dl_flight=eq.${encodeURIComponent(flight)}&direction=eq.${dir}&id=neq.${encodeURIComponent(id)}`, { method: "DELETE", prefer: "return=minimal" });   // 같은 편명·방향의 이전 입력은 지웁니다
-    $("#cbFile").value = ""; cbReset(); await cbRefresh();
-    location.hash = out ? "#connection/outbound" : "#connection";                       // 저장한 방향의 페이지에서 전광판을 보여 줍니다
-  } catch (e) { cbHandleError(e); }
-  $("#cbSave").disabled = false;
-}
-function cbHandleError(e) {
-  if (/session expired|not signed in/i.test(e.message)) { cb.records = []; cbRender(); cpAuthUi(); $("#cpLoginErr").textContent = "Your session has expired. Please sign in again."; }
-  else $("#cbErr").textContent = /dl_conx_boards/.test(e.message) ? "The dl_conx_boards table is not set up yet. Please run the SQL script in Supabase." : e.message;
-}
-async function cbRefresh() {
-  try { cb.records = (await SB.rest("dl_conx_boards?select=*&order=created_at.desc")) || []; cbRender(); }
-  catch (e) { cbHandleError(e); }
-}
-
-/* 기준 시각: 입력한 ETD/ETA 는 처음 값일 뿐이므로, Gate Planner 데이터(공공데이터 API)에서 DL 편 자체를 찾으면 그 편의 최신 시각(실제, 변경, 예정 순)을 씁니다.
-   못 찾으면 입력한 시각을 그대로 씁니다. 데이터가 갱신될 때마다 다시 계산됩니다. */
-function cbOwnLeg(b, ref) {
-  const want = b.direction === "OUT" ? "DEP" : "ARR", key = cbNorm(b.dl_flight);
-  const c = (state.flights || []).filter(l => l.dir === want && (cbNorm(l.flight) === key || (l.cs || []).some(n => cbNorm(n) === key)) && (Math.abs(l.sched - ref) <= 360 || Math.abs(eff(l) - ref) <= 360));
-  return c.length ? c.sort((a, z) => Math.abs(eff(a) - ref) - Math.abs(eff(z) - ref))[0] : null;
-}
-function cbRef(b, midnight) {
-  const entered = Math.round((new Date(b.time_at).getTime() - midnight.getTime()) / 60000);
-  const own = cbOwnLeg(b, entered);
-  return { entered, own, ref: own ? eff(own) : entered };
-}
-
-/* FIDS 전광판: 보드 하나가 DL 편 하나입니다. Inbound 보드는 Inbound 페이지에, Outbound 보드는 Outbound 페이지에 나옵니다. */
-const cbLimit = dir => 100;                                    // 연결 시간이 이 값(분) 이상이면 표시하지 않습니다 (Inbound·Outbound 모두 100분)
-function cbBoardHtml(b, midnight) {
-  const out = b.direction === "OUT", d = b.data || {};
-  const R = cbRef(b, midnight), ref = R.ref;
-  const refTxt = R.own ? `${fmt(ref)}<small> ${ref !== R.entered ? `live (entered ${esc(b.time_hhmm)})` : "live"}</small>` : `${esc(b.time_hhmm)}<small> entered</small>`;
-  const built = cbBuild(d, ref, b.direction).sort((a, c) => (a.conx == null) - (c.conx == null) || a.conx - c.conx);
-  const LIM = cbLimit(b.direction);
-  const rows = built.filter(x => x.conx == null || x.conx < LIM);
-  const hidden = built.length - rows.length;
-  const pax = rows.reduce((a, x) => a + x.pax, 0), bags = rows.reduce((a, x) => a + (x.bags || 0), 0);
-  const left = Math.max(0, Math.floor((new Date(b.expires_at).getTime() - Date.now()) / 60000));
-  const asOf = state.meta && state.meta.generatedAt ? ` · Flight data as of ${esc(String(state.meta.generatedAt).slice(11, 16))} KST` : "";
-  const head = `<div class="fids-head"><h3>${esc(b.dl_flight)}<small>${out ? "DEPARTURE · ETD" : "ARRIVAL · ETA"} ${refTxt}</small></h3>
-      <div class="fids-meta">${rows.length} connecting flights · ${pax} pax · ${bags} bags${b.report_date ? ` · ${esc(b.report_date)}` : ""}${hidden ? ` · ${hidden} hidden (CONX ${LIM} min or more)` : ""}${asOf} · recalculated ${(() => { const t = new Date(); return `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`; })()}<br>Updated by ${esc(b.created_by_email || "")} ${cpWhen(b.created_at)} · ${Math.floor(left / 60)}h ${left % 60}m left<button type="button" data-bid="${esc(b.id)}">Discard now</button></div></div>`;
-  if (!out) {                                                                     // Inbound 보드: Departure flight / To / Gate / ETD / Total pax / Total bags / CONX Time
-    const body = rows.map(x => {
-      const cls = x.conx == null ? "" : x.conx < 45 ? "x-mis" : x.conx < 60 ? "x-chk" : "";   // 45분 미만 빨강, 45~60분 노랑
-      return `<tr${cls ? ` class="${cls}"` : ""}><td class="fl">${esc(x.label)}</td><td>${esc((x.leg && x.leg.apt) || x.frm)}</td>
-        <td>${x.leg ? esc(x.leg.gate || "—") : "N/A"}</td><td>${x.t == null ? "N/A" : fmt(x.t)}</td>
-        <td class="n">${x.pax}</td><td class="n">${x.bags == null ? "—" : x.bags}</td><td class="n cx">${x.conx == null ? "—" : x.conx + " min"}</td></tr>`;
-    }).join("");
-    return `<div class="fids" role="region" aria-label="${esc(b.dl_flight)} connections">${head}
-    <div class="tablewrap"><table><thead><tr><th>Departure flight</th><th>To</th><th>Gate</th><th>ETD</th><th class="n">Total pax</th><th class="n">Total bags</th><th class="n">CONX time</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="fids-empty">No connecting flight under ${LIM} minutes.</td></tr>`}</tbody></table></div>
-  </div>`;
-  }
-  const body = rows.map(x => {
-    const st = x.conx == null ? null : (x.conx < 30 ? { cls: "mis" } : cxStatus(x.conx));
-    const delayed = x.leg && eff(x.leg) !== x.leg.sched;
-    return `<tr${st ? ` class="x-${st.cls}"` : ""}><td class="fl">${esc(x.label)}${x.cs.length ? `<small> ${esc(x.cs.join(" "))}</small>` : ""}${x.star ? `<small title="Marked ** in the report"> **</small>` : ""}</td>
-      <td>${esc((x.leg && x.leg.apt) || x.frm)}</td>
-      <td>${x.leg ? esc(x.leg.gate || "—") : `<small>N/A</small>`}</td>
-      <td>${x.t == null ? `<small>${x.isIn ? "arrived (time N/A)" : "N/A"}</small>` : fmt(x.t)}${x.src === "file" ? `<small> file</small>` : delayed ? `<small> STA ${fmt(x.leg.sched)}</small>` : ""}${x.leg && x.leg.actual != null ? `<small> landed</small>` : ""}</td>
-      <td class="n">${x.pax}<small> C${x.c} F${x.f} W${x.w} Y${x.y}</small></td><td class="n">${x.bags == null ? "—" : x.bags}</td>
-      <td class="n cx">${x.conx == null ? "—" : x.conx + " min"}</td></tr>`;
-  }).join("");
-  return `<div class="fids" role="region" aria-label="${esc(b.dl_flight)} connections">${head}
-    <div class="tablewrap"><table><thead><tr><th>Arriving flight</th><th>From</th><th>Gate</th><th>ETA</th><th class="n">Total pax</th><th class="n">Bags</th><th class="n">CONX time</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="fids-empty">No connecting flight under ${LIM} minutes.</td></tr>`}</tbody></table></div>
-  </div>`;
-}
-function cbRender() {
-  if (SB.session) $("#cbUser").textContent = SB.session.email;
-  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const inb = cb.records.filter(b => b.direction === "IN"), out = cb.records.filter(b => b.direction === "OUT");
-  $("#cbBoardsIn").innerHTML = inb.length ? inb.map(b => cbBoardHtml(b, midnight)).join("") : `<div class="cp-empty">No inbound boards yet. Use Data upload, choose Inbound, enter the DL arrival flight and ETA, and attach the .txt report.</div>`;
-  $("#cbBoardsOut").innerHTML = out.length ? out.map(b => cbBoardHtml(b, midnight)).join("") : `<div class="cp-empty">No outbound boards yet. Use Data upload, choose Outbound, enter the DL departure flight and ETD, and attach the .txt report.</div>`;
-  if (typeof v2Rerender === "function") v2Rerender();                                   // Gate Planner ver2 막대의 숫자도 같이 갱신
-}
-
-document.querySelectorAll('input[name="cbDir"]').forEach(r => r.addEventListener("change", cbDirUi));
-$("#cbForm").addEventListener("submit", e => { e.preventDefault(); cbSave(); });
-$("#cbFlight").addEventListener("input", () => { if (cb.parsed) cbPreview(); });
-$("#cbFile").addEventListener("change", async e => {
-  const f = e.target.files && e.target.files[0];
-  cbReset();
-  if (!f) return;
-  if (f.size > 1000000) { $("#cbErr").textContent = "The file is too large (maximum 1 MB)."; return; }
-  try { cb.parsed = cbParseAny(await f.text()); } catch (x) { cb.parsed = null; $("#cbErr").textContent = "The file could not be read."; }
-  cbPreview();
-});
-$("#cbRefresh").addEventListener("click", cbRefresh);
-$("#cpRefresh").addEventListener("click", () => { load(false); cbRefresh(); });
-$("#cbOutRefresh").addEventListener("click", () => { load(false); cbRefresh(); });
-async function cbDiscard(e) {
-  const b = e.target.closest("button[data-bid]"); if (!b) return;
-  if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm discard"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Discard now"; }, 4000); return; }
-  try { await SB.rest(`dl_conx_boards?id=eq.${encodeURIComponent(b.dataset.bid)}`, { method: "DELETE", prefer: "return=minimal" }); await cbRefresh(); }
-  catch (err) { cbHandleError(err); }
-}
-$("#cbBoardsIn").addEventListener("click", cbDiscard);
-$("#cbBoardsOut").addEventListener("click", cbDiscard);
-setInterval(() => { if (!$("#viewConn").hidden && SB.session && !SB.problem()) cbRefresh(); }, 30000);
-cbDirUi();
-
-/* ====================================================================
-   E-mail automation (Outbound 페이지)
-   - 오늘 DL 출발편별로 연결 도착편 표를 정해진 양식(DATE / O/B / STD(ETD) / FLT / ORG / STA / ETA / CONX TIME / GATE / PAX / BAG / 조치사항)으로 만들어
-     클립보드에 복사하고, 제목·수신처가 빈 Outlook 새 메일 창을 엽니다. 본문 인사말은 미리 채워지고 표는 Ctrl+V 로 붙여 넣습니다.
-   - 표는 전광판과 같은 계산(실시간 운항 데이터, CONX 100분 이상 제외)을 씁니다. 연결 정보가 없는 DL 출발편은 NIL 로 표시합니다.
-   - 조치사항은 기본 문구이며 메일에 붙여 넣은 뒤 직접 고칠 수 있습니다.
-     CONX 30분 미만: MISCONX / 30~50분: CVR SAME FLT WZ ESCT (ETD-45분 이전 BLK IN 조건) / 50~60분: CVR SAME FLT WZ ESCT / 60분 이상: CVR SAME FLT
-==================================================================== */
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const mHm = t => { if (t == null) return "-"; const d = t >= 1440 ? "(+1)" : t < 0 ? "(-1)" : ""; const m = ((t % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${d}`; };
-const mConx = c => c == null ? "-" : `${c < 0 ? "-" : ""}${Math.floor(Math.abs(c) / 60)}:${pad(Math.abs(c) % 60)}`;
-const mDl = f => String(f || "").toUpperCase().replace(/^([A-Z]{2})0+(?=\d)/, "$1");
-function cbMailGroups() {
-  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const groups = [], used = new Set();
-  for (const b of cb.records.filter(r => r.direction === "OUT")) {
-    const R = cbRef(b, midnight);
-    if (R.own) used.add(R.own);
-    const rows = cbBuild(b.data || {}, R.ref, "OUT").filter(x => x.conx == null || x.conx < cbLimit("OUT"))
-      .sort((a, z) => ((a.leg ? a.leg.sched : a.t) ?? 1e9) - ((z.leg ? z.leg.sched : z.t) ?? 1e9));
-    groups.push({ label: mDl(b.dl_flight), own: R.own, ref: R.ref, std: R.own ? R.own.sched : R.entered, rows });
-  }
-  for (const l of state.flights || []) {                                       // 연결 정보가 없는 오늘의 DL 출발편
-    if (l.dir === "DEP" && /^DL0*\d{1,4}[A-Z]?$/.test(l.flight) && eff(l) >= 0 && eff(l) < 1440 && !used.has(l)) groups.push({ label: mDl(l.flight), own: l, ref: eff(l), std: l.sched, rows: [] });
-  }
-  return groups.sort((a, z) => a.ref - z.ref);
-}
-function cbMailHtml() {
-  const groups = cbMailGroups();
-  if (!groups.length) return "";
-  const B = "border:1px solid #000;padding:2px 6px;text-align:center;", H = B + "background:#f8cbad;font-weight:bold;", RED = "color:#c00000;font-weight:bold;";
-  const th = (t, extra = "") => `<td bgcolor="#f8cbad" style="${H}"${extra}>${t}</td>`;
-  const byDate = new Map();
-  groups.forEach(g => { const k = Math.floor(g.ref / 1440); (byDate.get(k) || byDate.set(k, []).get(k)).push(g); });
-  let html = `<table border="1" cellspacing="0" cellpadding="3" style="border-collapse:collapse;border:1px solid #000;font-family:Calibri,'Malgun Gothic',sans-serif;font-size:10pt;">`
-    + `<tr>${th("DATE", ` rowspan="2"`)}${th("O/B", ` rowspan="2"`)}${th(`STD<span style="color:#c00000">(ETD)</span>`, ` rowspan="2"`)}${th("FLT", ` rowspan="2"`)}${th("ORG", ` rowspan="2"`)}${th("STA", ` rowspan="2"`)}${th("ETA", ` rowspan="2"`)}${th("CONX<br>TIME", ` rowspan="2"`)}${th("GATE", ` rowspan="2"`)}${th("PAX", ` colspan="3"`)}${th("BAG", ` rowspan="2"`)}${th("조치사항", ` rowspan="2"`)}</tr>`
-    + `<tr>${th("C")}${th("F")}${th("WY")}</tr>`;
-  for (const [day, gs] of byDate) {
-    const dt = new Date(); dt.setHours(0, 0, 0, 0); dt.setDate(dt.getDate() + day);
-    const total = gs.reduce((a, g) => a + Math.max(1, g.rows.length), 0);
-    let firstOfDay = true;
-    for (const g of gs) {
-      const n = Math.max(1, g.rows.length);
-      const etd = g.ref !== g.std ? `<span style="${RED}">(${mHm(g.ref)})</span>` : "";
-      const lead = (firstOfDay ? `<td style="${B}" rowspan="${total}">${dt.getDate()}-${MON[dt.getMonth()]}</td>` : "")
-        + `<td style="${B}" rowspan="${n}">${esc(g.label)}</td><td style="${B}" rowspan="${n}">${mHm(g.std)}${etd}</td>`;
-      firstOfDay = false;
-      if (!g.rows.length) { html += `<tr>${lead}<td colspan="11" bgcolor="#d9d9d9" style="${B}background:#d9d9d9;text-align:left;">NIL</td></tr>`; continue; }
-      g.rows.forEach((x, i) => {
-        const c = x.conx, green = c != null && c >= 30 && c < 50, bg = green ? ` bgcolor="#e2efda"` : "", st = B + (green ? "background:#e2efda;" : "");
-        let act = "";
-        if (c != null) {
-          if (c < 30) act = `<span style="${RED}">MISCONX</span>`;
-          else if (c < 50) act = `CVR SAME FLT WZ ESCT <b>(${pad(Math.floor(((g.ref - 45) % 1440 + 1440) % 1440 / 60))}${pad(((g.ref - 45) % 60 + 60) % 60)}L 이전 BLK IN 조건)</b>`;
-          else if (c < 60) act = "CVR SAME FLT WZ ESCT";
-          else act = "CVR SAME FLT";
-        }
-        html += `<tr>${i === 0 ? lead : ""}<td${bg} style="${st}">${esc(x.label)}</td><td${bg} style="${st}">${esc((x.leg && x.leg.apt) || x.frm)}</td>`
-          + `<td${bg} style="${st}">${x.leg ? mHm(x.leg.sched) : "-"}</td><td${bg} style="${st}">${mHm(x.t)}</td>`
-          + `<td${bg} style="${st}${c != null && c < 60 ? RED : ""}">${mConx(c)}</td><td${bg} style="${st}">${x.leg ? esc(x.leg.gate || "-") : "-"}</td>`
-          + `<td${bg} style="${st}">${x.c}</td><td${bg} style="${st}">${x.f}</td><td${bg} style="${st}">${x.w + x.y}</td><td${bg} style="${st}">${x.bags ? x.bags : "-"}</td>`
-          + `<td${bg} style="${st}text-align:left;white-space:nowrap;">${act}</td></tr>`;
-      });
-    }
-  }
-  return html + `</table>`;
-}
-async function cbMail() {
-  const msg = $("#cbMailMsg"), box = $("#cbMailPreview");
-  const html = cbMailHtml();
-  if (!html) { msg.textContent = "There is no Outbound board or DL departure to put in the e-mail."; return; }
-  box.innerHTML = html; box.hidden = false;                                     // 화면에도 미리 보여 줍니다 (복사가 막힌 경우 직접 복사)
-  const plain = [...box.querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.textContent.trim()).join("\t")).join("\n");
-  let copied = false;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([`<html><body>${html}</body></html>`], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
-    copied = true;
-  } catch (e) {}
-  msg.textContent = copied ? "Table copied. In the Outlook window, click below \"1. FLT현황\" and press Ctrl+V." : "The table could not be copied automatically. Select the table below, copy it (Ctrl+C) and paste it into the e-mail.";
-  const body = ["안녕하십니까,", "금일 DL FLT으로 연결되는 인바운드 도착 관련하여 아래와 같이 업데이트 안내 드리오니 업무에 참고하여 주시기 바랍니다.", "", "1. FLT현황", "", ""].join("\r\n");
-  const a = document.createElement("a");
-  a.href = "mailto:?subject=&body=" + encodeURIComponent(body);                    // 제목과 수신처는 비워 둡니다
-  document.body.appendChild(a); a.click(); a.remove();
-}
-$("#cbMail").addEventListener("click", cbMail);
-
-/* ---- Inbound E-mail automation: DL 도착편(I/B)별 연결 출발편 Handling plan 표 ---- */
-function cbMailInHtml() {
-  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const groups = cb.records.filter(r => r.direction === "IN").map(b => {
-    const R = cbRef(b, midnight);
-    const rows = cbBuild(b.data || {}, R.ref, "IN").filter(x => x.conx == null || x.conx < cbLimit("IN"))
-      .sort((a, z) => ((a.leg ? a.leg.sched : a.t) ?? 1e9) - ((z.leg ? z.leg.sched : z.t) ?? 1e9));
-    return { label: mDl(b.dl_flight), ref: R.ref, rows };
-  }).sort((a, z) => a.ref - z.ref);
-  if (!groups.length) return "";
-  const B = "border:1px solid #000;padding:2px 6px;text-align:center;", H = B + "background:#f8cbad;font-weight:bold;", RED = "color:#c00000;";
-  const th = (t, extra = "") => `<td bgcolor="#f8cbad" style="${H}"${extra}>${t}</td>`;
-  let html = `<table border="1" cellspacing="0" cellpadding="3" style="border-collapse:collapse;border:1px solid #000;font-family:Calibri,'Malgun Gothic',sans-serif;font-size:10pt;">`
-    + `<tr>${th("I/B", ` rowspan="2"`)}${th("ETA", ` rowspan="2"`)}${th("편명", ` rowspan="2"`)}${th("목적지", ` rowspan="2"`)}${th("STD", ` rowspan="2"`)}${th("ETD", ` rowspan="2"`)}${th("GATE", ` rowspan="2"`)}${th("PAX", ` colspan="3"`)}${th("BAG", ` rowspan="2"`)}${th("CONX<br>TIME", ` rowspan="2"`)}${th("ETD<br>CONX<br>TIME", ` rowspan="2"`)}${th("REMARKS", ` rowspan="2"`)}</tr>`
-    + `<tr>${th("(C)")}${th("(Y)")}${th("(INFT)")}</tr>`;
-  for (const g of groups) {
-    const n = Math.max(1, g.rows.length);
-    const lead = `<td style="${B}" rowspan="${n}">${esc(g.label)}</td><td style="${B}" rowspan="${n}">${mHm(g.ref)}</td>`;
-    if (!g.rows.length) { html += `<tr>${lead}<td colspan="12" bgcolor="#d9d9d9" style="${B}background:#d9d9d9;text-align:left;">NIL</td></tr>`; continue; }
-    g.rows.forEach((x, i) => {
-      const std = x.leg ? x.leg.sched : x.t, etd = x.leg && eff(x.leg) !== x.leg.sched ? eff(x.leg) : null;
-      const c = std == null ? null : std - g.ref, ec = etd == null ? null : etd - g.ref;
-      let rem = "";
-      if (c != null) {
-        if (c < 30) rem = `<span style="${RED}">MISCONX, RRT TO </span>`;
-        else if (c < 45) rem = `CVR SAME FLT WZ ESCT (BLK IN 기준 45분 충족 시)`;
-        else if (c < 60) rem = "CVR SAME FLT WZ ESCT";
-        else rem = "CVR SAME FLT";
-      }
-      const red = v => v != null && v < 60 ? RED : "";
-      html += `<tr>${i === 0 ? lead : ""}<td style="${B}">${esc(x.label)}${x.cs.length ? `<br>(${esc(x.cs.join(", "))})` : ""}</td><td style="${B}">${esc((x.leg && x.leg.apt) || x.frm)}</td>`
-        + `<td style="${B}">${mHm(std)}</td><td style="${B}${etd != null ? RED : ""}">${etd != null ? mHm(etd) : "-"}</td><td style="${B}">${x.leg ? esc(x.leg.gate || "-") : "-"}</td>`
-        + `<td style="${B}">${x.c + x.f}</td><td style="${B}">${x.w + x.y}</td><td style="${B}">0</td><td style="${B}">${x.bags != null ? x.bags : "-"}</td>`
-        + `<td style="${B}${red(c)}">${mConx(c)}</td><td style="${B}${red(ec)}">${ec != null ? mConx(ec) : "-"}</td><td style="${B}text-align:left;white-space:nowrap;">${rem}</td></tr>`;
-    });
-  }
-  return html + `</table>`;
-}
-async function cbMailIn() {
-  const msg = $("#cbMailInMsg"), box = $("#cbMailInPreview");
-  const html = cbMailInHtml();
-  if (!html) { msg.textContent = "There is no Inbound board to put in the e-mail."; return; }
-  box.innerHTML = html; box.hidden = false;
-  const plain = [...box.querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.textContent.trim()).join("\t")).join("\n");
-  let copied = false;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([`<html><body>${html}</body></html>`], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
-    copied = true;
-  } catch (e) {}
-  msg.textContent = copied ? "Table copied. In the Outlook window, click below \"2. Handling plan\" and press Ctrl+V." : "The table could not be copied automatically. Select the table below, copy it (Ctrl+C) and paste it into the e-mail.";
-  const body = ["안녕하십니까,", "금일 인바운드편 지연 Handling plan 공유드립니다.", "", "", "2. Handling plan", "", ""].join("\r\n");
-  const a = document.createElement("a");
-  a.href = "mailto:?subject=&body=" + encodeURIComponent(body);
-  document.body.appendChild(a); a.click(); a.remove();
-}
-$("#cbMailIn").addEventListener("click", cbMailIn);
-
-/* ---- Gate Planner ver2: 로그인한 사용자에게만 보이는 Gate Planner + 환승 현황 배지 ----
-   화면은 기존 Gate Planner 와 같고, 로그인 세션(SB)은 Connection Planner 와 공유합니다.
-   환승객·가방 숫자는 Supabase(arrival_connections)에서 로그인 후에만 읽어 오며, data.js 에는 들어 있지 않습니다. */
-const v2On = () => document.body.classList.contains("ver2");
-const cxKey = f => String(f || "").toUpperCase().replace(/^([A-Z0-9]{2})0+(?=\d)/, "$1");
-function v2Rec(it) {
-  if (!it || !it.arr || !cp.records.length) return null;
-  const k = cxKey(it.arr.flight), t = eff(it.arr), midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  let best = null, bd = 1e9;
-  for (const rec of cp.records) {
-    const a = cxKey(rec.arrival_flight);
-    if (!(a === k || (k.length === a.length + 1 && k.startsWith(a) && /[A-Z]/.test(k[k.length - 1])))) continue;
-    const d = Math.abs(Math.round((new Date(rec.eta_at).getTime() - midnight.getTime()) / 60000) - t);   // 같은 편명이 어제·내일에도 있으므로 ETA 가 가장 가까운 기록만 사용
-    if (d <= 360 && d < bd) { best = rec; bd = d; }
-  }
-  return best;
-}
-function v2Conn(it) {
-  const rec = v2Rec(it); if (!rec) return null;
-  const rows = rec.rows || [];
-  return { rec, n: rows.length, pax: rows.reduce((a, r) => a + (+r.pax || 0), 0), bags: rows.reduce((a, r) => a + (+r.bags || 0), 0) };
-}
-function v2Tip(it) {
-  if (!v2On()) return "";
-  const an = v2Ann(it).map(a => `<div class="t-cx"><b>${esc(v2AnnText(a))}</b></div>`).join("");
-  const c = v2Conn(it); if (!c) return an;
-  const list = (c.rec.rows || []).slice().sort((a, b) => b.pax - a.pax).slice(0, 8)
-    .map(r => `${esc(r.flight)} ${esc(r.dest || "—")}${r.std ? " " + esc(r.std) : ""}: ${r.pax} pax / ${r.bags} bags`).join("<br>");
-  return `<div class="t-cx"><b>Connections from ${esc(c.rec.arrival_flight)}</b> (ETA ${esc(c.rec.eta_time)})<br>${c.n} flights, ${c.pax} pax, ${c.bags} bags<br>${list}${c.n > 8 ? `<br>+${c.n - 8} more` : ""}</div>` + an;
-}
-/* 전광판(Data upload 로 올린 보드)에 표시된 연결편의 막대에 DL 환승객·가방 수를 붙입니다.
-   - Outbound 보드(DL 출발편): 연결 도착편의 막대에만 표시 (DL 출발편 막대에는 표시하지 않음)
-   - Inbound 보드(DL 도착편): 연결 출발편의 막대에만 표시 (DL 도착편 막대에는 표시하지 않음)
-   보드와 같은 규칙(연결 시간 100분 이상은 제외)으로 계산합니다. */
-function cbLegMap() {
-  const m = new Map(), midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const add = (leg, a) => { if (!m.has(leg)) m.set(leg, []); m.get(leg).push(a); };
-  for (const b of cb.records) {
-    const ref = cbRef(b, midnight).ref;
-    const rows = cbBuild(b.data || {}, ref, b.direction).filter(x => x.conx == null || x.conx < cbLimit(b.direction));
-    for (const x of rows) {
-      if (x.leg) add(x.leg, { dl: b.dl_flight, dir: b.direction, pax: x.pax, bags: x.bags, conx: x.conx, total: false });
-    }
-  }
-  return m;
-}
-function v2Ann(it) {
-  const m = state.cbMap; if (!m || !m.size) return [];
-  return [it.arr, it.dep].filter(Boolean).flatMap(l => m.get(l) || []);
-}
-function v2AnnText(a) {
-  const bg = a.bags != null ? `, ${a.bags} bags` : "";
-  if (a.total) return `${a.dl}: ${a.n} connecting flights, ${a.pax} pax${bg} in total`;
-  return `Connecting ${a.dir === "OUT" ? "to" : "from"} ${a.dl}: ${a.pax} pax${bg}${a.conx != null ? `, CONX ${a.conx} min` : ""}`;
-}
-function v2Rerender(force) {
-  if ((!force && !v2On()) || !state.items || !state.items.length || $("#viewGate").hidden) return;
-  const x = gantt.scrollLeft, y = gantt.scrollTop;
-  renderChart(); gantt.scrollLeft = x; gantt.scrollTop = y;
-}
-$("#g2Form").addEventListener("submit", async e => {
-  e.preventDefault();
-  const err = $("#g2Err"), btn = $("#g2Btn"); err.textContent = ""; btn.disabled = true;
-  try { await SB.signIn($("#g2Email").value.trim(), $("#g2Password").value); $("#g2Password").value = ""; showView("gate2"); }
-  catch (ex) { err.textContent = ex.message; $("#g2Password").value = ""; await sleep(500); }
-  btn.disabled = !!SB.problem();
-});
-$("#v2Refresh").addEventListener("click", cpRefresh);
-$("#v2SignOut").addEventListener("click", async () => { await SB.signOut(); cp.records = []; showView("gate2"); });
-setInterval(() => { if (v2On() && SB.session && !SB.problem()) cpRefresh(); }, 30000);
-
-function currentView() { const h = typeof location !== "undefined" ? location.hash : ""; return /^#connection(\/(outbound|upload))?$/.test(h) ? "connection" : h === "#gate2" ? "gate2" : "gate"; }
+function currentView() { return (typeof location !== "undefined" && location.hash === "#connection") ? "connection" : "gate"; }
 function showView(name) {
-  const conn = name === "connection", g2 = name === "gate2";
-  if (g2 && !SB.session) SB.load();
-  const signed = !!SB.session && !SB.problem();
-  const login = g2 && !signed, ver2 = g2 && signed, wasV2 = v2On();
+  const conn = name === "connection";
   if (conn && !$("#viewGate").hidden) state.sv = { x: gantt.scrollLeft, y: gantt.scrollTop };      // 게이트 화면의 스크롤 위치 기억
-  $("#viewGate").hidden = conn || login;
-  $("#viewG2Login").hidden = !login;
+  $("#viewGate").hidden = conn;
   $("#viewConn").hidden = !conn;
   document.body.classList.toggle("view-conn", conn);
-  document.body.classList.toggle("view-login", login);
-  document.body.classList.toggle("ver2", ver2);
   document.querySelectorAll(".nav a").forEach(a => {
     if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (login) { const pr = SB.problem(); $("#g2Btn").disabled = !!pr; if (pr) $("#g2Err").textContent = pr; }
   if (conn) cpEnter();
-  if (ver2) { $("#v2User").textContent = SB.session.email; cpRefresh(); }
-  if (!conn && !login) {
-    if (wasV2 !== ver2) v2Rerender(true);                                         // 배지 표시를 켜거나 끌 때 차트를 다시 그립니다
+  if (!conn) {
     if (state.pendingInit) { initialScroll(); state.pendingInit = false; }
     else if (state.sv) { gantt.scrollLeft = state.sv.x; gantt.scrollTop = state.sv.y; }
   }
 }
 window.addEventListener("hashchange", () => showView(currentView()));
-cbRender();
 showView(currentView());
 
 load(true);
@@ -2334,7 +1855,7 @@ if (CONFIG.logoSrc) {
   const b = document.querySelector(".brand"); b.prepend(img); b.classList.add("has-logo");
 }
 if (!CONFIG.useMock) document.querySelector(".notice").hidden = true;
-setInterval(() => load(false), (CONFIG.useMock ? CONFIG.refreshSec : 60) * 1000);   // 파일 모드는 1분마다 data.js 를 다시 읽습니다.
+setInterval(() => load(false), (CONFIG.useMock ? CONFIG.refreshSec : 30) * 1000);   // 파일 모드는 30초마다 data.js 를 다시 읽습니다.
 </script>
 </body>
 </html>
