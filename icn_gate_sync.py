@@ -429,10 +429,60 @@ def normalize(items, direction, cfg):
 # ---------------------------------------------------------------------------
 # 상태 파일, 출력
 # ---------------------------------------------------------------------------
+def _ts_ok(t):
+    try:
+        datetime.strptime(t, "%Y-%m-%dT%H:%M:%S")
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def clean_state(st):
+    """상태 파일에 예전 스크립트가 남긴 항목(예: 형식이 다른 weather)이나 깨진 값이 있어도 오류 없이 쓸 수 있게 정리합니다.
+    이 스크립트가 쓰는 항목만 검사하고, 그 밖의 항목은 그대로 둡니다."""
+    if not isinstance(st, dict):
+        return {}
+    if not isinstance(st.get("calls"), int):
+        st.pop("calls", None)
+        st.pop("date", None)
+    days = st.get("days")
+    if not isinstance(days, dict):
+        st.pop("days", None)
+    else:
+        for k in list(days):
+            e = days[k]
+            if not isinstance(e, dict) or "flights" in e:                      # 예전 형식
+                del days[k]
+                continue
+            for d in list(e):
+                v = e[d]
+                if d not in ("ARR", "DEP") or not (isinstance(v, dict) and _ts_ok(v.get("at")) and isinstance(v.get("flights"), list)):
+                    del e[d]
+    tried = st.get("tried")
+    if not isinstance(tried, dict):
+        st.pop("tried", None)
+    else:
+        for k in list(tried):
+            if not _ts_ok(tried[k]):
+                del tried[k]
+    mode = st.get("mode")
+    if not isinstance(mode, dict):
+        st.pop("mode", None)
+    else:
+        for k in list(mode):
+            v = mode[k]
+            if not (isinstance(v, dict) and v.get("mode") in ("full", "sliced") and _ts_ok(v.get("full_try"))):
+                del mode[k]
+    wx = st.get("wxcache")
+    if wx is not None and not (isinstance(wx, dict) and _ts_ok(wx.get("at")) and isinstance(wx.get("data"), dict)):
+        st.pop("wxcache", None)
+    return st
+
+
 def load_state():
     try:
         with open(STATE_PATH, encoding="utf-8") as f:
-            return json.load(f)
+            return clean_state(json.load(f))
     except (OSError, ValueError):
         return {}
 
@@ -504,7 +554,7 @@ def run_sync(cfg):
 
     # 1) 오늘 데이터와 날씨를 동시에 받아서 기다리는 시간을 줄입니다.
     todo = [d for d in ("ARR", "DEP") if due(today_ds, d)]
-    wx_old = state.get("weather")
+    wx_old = state.get("wxcache")
     wx_due = wx_on and (not wx_old or age(wx_old) >= wx_refresh)
     failed_today = False
     if todo or wx_due:
@@ -520,8 +570,8 @@ def run_sync(cfg):
                     log("%s %s 갱신 실패: %s" % (today_ds, "도착" if d == "ARR" else "출발", e))
             if wf is not None:
                 try:
-                    state["weather"] = {"at": stamp, "data": wf.result()}
-                    log("날씨(METAR) 갱신: %s KST %s" % (state["weather"]["data"]["obs"][11:], state["weather"]["data"]["raw"][:80]))
+                    state["wxcache"] = {"at": stamp, "data": wf.result()}
+                    log("날씨(METAR) 갱신: %s KST %s" % (state["wxcache"]["data"]["obs"][11:], state["wxcache"]["data"]["raw"][:80]))
                 except (ApiError, OSError, ValueError) as e:
                     log("날씨(METAR) 갱신 실패(이전 값 사용): %s" % e)
     skipped = [d for d in ("ARR", "DEP") if d not in todo]
@@ -572,7 +622,7 @@ def run_sync(cfg):
         "terminal": "T2",
         "flights": flights,
     }
-    wx = state.get("weather")
+    wx = state.get("wxcache")
     if wx_on and wx and age(wx) <= wx_stale:
         payload["weather"] = wx["data"]                                         # 화면의 ICN Current weather 칸이 읽는 값
     write_data_js(out_path(cfg), payload)
@@ -744,6 +794,11 @@ def main():
         sys.exit(1)
     except OSError as e:
         log("파일 또는 네트워크 오류: %s" % e)
+        sys.exit(1)
+    except Exception as e:                                                      # 예상하지 못한 오류: 원인을 요약에 남기고 실패 처리
+        import traceback
+        log("예상하지 못한 오류: %s: %s" % (type(e).__name__, e))
+        traceback.print_exc()
         sys.exit(1)
 
 
