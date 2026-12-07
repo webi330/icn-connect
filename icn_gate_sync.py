@@ -22,11 +22,13 @@ import os
 import re
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 try:
@@ -108,18 +110,20 @@ class Budget:
             state["calls"] = 0
         self.state = state
         self.limit = limit
+        self.lock = threading.Lock()
 
     def use(self):
-        if self.state["calls"] >= self.limit:
-            raise BudgetExceeded("오늘 호출 한도(%d회)에 도달했습니다." % self.limit)
-        self.state["calls"] += 1
+        with self.lock:
+            if self.state["calls"] >= self.limit:
+                raise BudgetExceeded("오늘 호출 한도(%d회)에 도달했습니다." % self.limit)
+            self.state["calls"] += 1
 
     @property
     def calls(self):
         return self.state["calls"]
 
 
-def call_api(cfg, op, params, budget=None):
+def call_api(cfg, op, params, budget=None, timeout=None, retries=None):
     base = cfg.get("api", "base_url").rstrip("/")
     # 인증키는 환경변수 ICN_SERVICE_KEY 가 있으면 그것을 우선 사용합니다. (GitHub Actions 의 Secrets 용)
     key = urllib.parse.unquote((os.environ.get("ICN_SERVICE_KEY") or cfg.get("api", "service_key", fallback="")).strip())
@@ -129,8 +133,8 @@ def call_api(cfg, op, params, budget=None):
     q.update(params)
     url = "%s/%s?%s" % (base, op, urllib.parse.urlencode(q, quote_via=urllib.parse.quote))
     req = urllib.request.Request(url, headers={"User-Agent": "icn-connect-sync/1.0", "Accept": "application/json"})
-    timeout = cfg.getint("api", "timeout_sec", fallback=30)
-    retries = cfg.getint("api", "retries", fallback=1)         # 시간 초과나 서버 오류(5xx)일 때만 다시 시도
+    timeout = timeout if timeout is not None else cfg.getint("api", "timeout_sec", fallback=20)
+    retries = retries if retries is not None else cfg.getint("api", "retries", fallback=1)   # 시간 초과나 서버 오류(5xx)일 때만 다시 시도
     timeout_msg = "API 응답이 %d초 안에 오지 않았습니다 (시간 초과)" % timeout
     text, last = None, None
     for attempt in range(retries + 1):
@@ -183,7 +187,7 @@ def extract_items(data):
     return items, total
 
 
-def fetch_day(cfg, budget, op, date_str):
+def fetch_day(cfg, budget, op, date_str, timeout=None, retries=None):
     rows, page = [], 1
     per = cfg.getint("api", "rows_per_page", fallback=1000)
     while True:
@@ -195,7 +199,7 @@ def fetch_day(cfg, budget, op, date_str):
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:                       # 제2터미널 여객기 전용 API 는 이 값이 필요 없으므로 비워 둡니다.
             params["passengerOrCargo"] = poc
-        data = call_api(cfg, op, params, budget)
+        data = call_api(cfg, op, params, budget, timeout, retries)
         items, total = extract_items(data)
         rows.extend(items)
         if not items or len(rows) >= total or page >= 20:
@@ -300,51 +304,83 @@ def write_data_js(path, payload):
 # 실행 모드
 # ---------------------------------------------------------------------------
 def run_sync(cfg):
+    started = time.time()
     state = load_state()
     budget = Budget(state, cfg.getint("limits", "daily_call_limit", fallback=450))
     back = cfg.getint("filter", "days_back", fallback=1)
     ahead = cfg.getint("filter", "days_ahead", fallback=1)
     refresh_min = cfg.getint("limits", "neighbor_refresh_min", fallback=180)    # 어제, 내일 데이터는 이 간격(분)마다만 다시 받음
     stale_max = cfg.getint("limits", "stale_max_min", fallback=30)               # 오늘 데이터 갱신에 실패했을 때 이전 값을 쓸 수 있는 최대 시간(분)
-    fresh_sec = cfg.getint("limits", "skip_if_fresh_sec", fallback=cfg.getint("limits", "skip_if_fresh_min", fallback=4) * 60)   # 방금 받은 값이 이 시간(초) 안이면 다시 부르지 않음 (실행 요청이 겹쳐도 호출이 두 배가 되지 않게)
+    fresh_sec = cfg.getint("limits", "skip_if_fresh_sec", fallback=cfg.getint("limits", "skip_if_fresh_min", fallback=4) * 60)   # 방금 받은 값이 이 시간(초) 안이면 다시 부르지 않음
+    retry_gap = cfg.getint("limits", "retry_gap_min", fallback=10)               # 어제, 내일 데이터 받기에 실패하면 이 시간(분) 동안은 다시 시도하지 않음
+    nb_timeout = cfg.getint("api", "neighbor_timeout_sec", fallback=15)          # 어제, 내일 데이터는 덜 급하므로 짧게 기다리고 다시 시도하지 않음
     ops = {"ARR": cfg.get("api", "arrivals_op"), "DEP": cfg.get("api", "departures_op")}
     now = datetime.now()
     today = now.date()
     dates = [today + timedelta(days=i) for i in range(-back, ahead + 1)]
     keys = [d.strftime("%Y%m%d") for d in dates]
+    today_ds = today.strftime("%Y%m%d")
     cache = state.setdefault("days", {})
     for k in list(cache):                                                       # 기간 밖이거나 예전 형식이면 버림
         if k not in keys or not isinstance(cache[k], dict) or "flights" in cache[k]:
             del cache[k]
+    tried = state.setdefault("tried", {})
     stamp = now.strftime("%Y-%m-%dT%H:%M:%S")
-    age = lambda got: (now - datetime.strptime(got["at"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
+    parse = lambda t: datetime.strptime(t, "%Y-%m-%dT%H:%M:%S")
+    age = lambda got: (now - parse(got["at"])).total_seconds() / 60
+    problems = []
 
-    flights, today_at, unusable, problems, skipped = [], [], [], [], []
-    for d in dates:
-        ds = d.strftime("%Y%m%d")
-        is_today = d == today
-        entry = cache.setdefault(ds, {})
-        for direction in ("ARR", "DEP"):
-            got = entry.get(direction)
-            failed = False
-            if got is None or age(got) * 60 >= (fresh_sec if is_today else refresh_min * 60):
+    def due(ds, direction):
+        got = cache.setdefault(ds, {}).get(direction)
+        if ds == today_ds:
+            return got is None or age(got) * 60 >= fresh_sec
+        if got is not None and age(got) < refresh_min:
+            return False
+        t = tried.get(ds + direction)                                            # 최근에 실패했으면 잠시 쉼
+        return not (t and (now - parse(t)).total_seconds() / 60 < retry_gap)
+
+    # 1) 오늘 데이터: 도착과 출발을 동시에 받아서 기다리는 시간을 줄입니다.
+    todo = [d for d in ("ARR", "DEP") if due(today_ds, d)]
+    failed_today = False
+    if todo:
+        with ThreadPoolExecutor(max_workers=len(todo)) as ex:
+            futs = {d: ex.submit(fetch_day, cfg, budget, ops[d], today_ds) for d in todo}
+            for d, fut in futs.items():
                 try:
-                    rows = fetch_day(cfg, budget, ops[direction], ds)
-                    got = entry[direction] = {"at": stamp, "flights": normalize(rows, direction, cfg)}
+                    cache[today_ds][d] = {"at": stamp, "flights": normalize(fut.result(), d, cfg)}
                 except (ApiError, BudgetExceeded) as e:
-                    failed = True
-                    problems.append("%s %s: %s" % (ds, direction, e))
-                    log("%s %s 갱신 실패: %s" % (ds, direction, e))
-            elif is_today:
-                skipped.append(direction)
-            if got is None or (is_today and age(got) > stale_max):
-                if is_today:
-                    unusable.append("%s %s" % (ds, direction))
-                continue
-            if is_today:
+                    failed_today = True
+                    problems.append("%s %s: %s" % (today_ds, d, e))
+                    log("%s %s 갱신 실패: %s" % (today_ds, "도착" if d == "ARR" else "출발", e))
+    skipped = [d for d in ("ARR", "DEP") if d not in todo]
+
+    # 2) 어제와 내일 데이터: 오늘 데이터가 정상일 때만 받습니다. (API 가 느릴 때 실행이 더 길어지는 것을 막음)
+    nb_due = [(ds, d) for ds in keys if ds != today_ds for d in ("ARR", "DEP") if due(ds, d)]
+    if nb_due and failed_today:
+        log("API 응답이 불안정해서 어제, 내일 데이터 갱신 %d건은 이번에 건너뜁니다." % len(nb_due))
+    elif nb_due:
+        for ds, d in nb_due:
+            tried[ds + d] = stamp
+            try:
+                rows = fetch_day(cfg, budget, ops[d], ds, timeout=nb_timeout, retries=0)
+                cache[ds][d] = {"at": stamp, "flights": normalize(rows, d, cfg)}
+            except (ApiError, BudgetExceeded) as e:
+                problems.append("%s %s: %s" % (ds, d, e))
+                log("%s %s 갱신 실패(이전 값 사용): %s" % (ds, "도착" if d == "ARR" else "출발", e))
+
+    # 3) 합치기: 오늘 데이터는 너무 오래된 값이면 쓰지 않습니다.
+    flights, today_at, unusable = [], [], []
+    for ds in keys:
+        for d in ("ARR", "DEP"):
+            got = cache.get(ds, {}).get(d)
+            if ds == today_ds:
+                if got is None or age(got) > stale_max:
+                    unusable.append("%s %s" % (ds, d)); continue
                 today_at.append(got["at"])
-                if failed:
-                    log("%s 갱신에 실패해서 %d분 전 값을 사용합니다." % ("도착" if direction == "ARR" else "출발", age(got)))
+                if got["at"] != stamp and d in todo:
+                    log("%s 갱신에 실패해서 %d분 전 값을 사용합니다." % ("도착" if d == "ARR" else "출발", age(got)))
+            elif got is None:
+                continue
             flights += got["flights"]
 
     if unusable:
@@ -370,7 +406,7 @@ def run_sync(cfg):
         log("방금 받은 값이 있어서 %s 조회는 이번에 건너뜁니다. (%d초 이내)" % ("도착, 출발" if len(skipped) == 2 else ("도착" if skipped[0] == "ARR" else "출발"), fresh_sec))
     no_reg = sum(1 for f in flights if not f["reg"])
     no_gate = sum(1 for f in flights if not f["gate"])
-    log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건), 오늘 호출 %d/%d회%s" % (len(flights), no_reg, no_gate, budget.calls, budget.limit, " (일부 갱신 실패)" if problems else ""))
+    log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건), 오늘 호출 %d/%d회, 소요 %.0f초%s" % (len(flights), no_reg, no_gate, budget.calls, budget.limit, time.time() - started, " (일부 갱신 실패)" if problems else ""))
     if flights and no_reg == len(flights):
         log("경고: 등록기호가 모두 비어 있습니다. --probe 로 필드 이름을 확인해 주세요.")
     if not flights:
@@ -388,7 +424,9 @@ def run_probe(cfg):
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:
             params["passengerOrCargo"] = poc
-        data = call_api(cfg, op, params, budget)
+        t0 = time.time()
+        data = call_api(cfg, op, params, budget, retries=0)
+        print("응답 시간(하루 전체): %.1f초" % (time.time() - t0))
         items, total = extract_items(data)
         print("전체 건수(totalCount):", total, " / 이번에 받은 건수:", len(items))
         with open(os.path.join(HERE, "probe_%s.json" % ("arrivals" if key.startswith("arr") else "departures")), "w", encoding="utf-8") as f:
@@ -424,6 +462,13 @@ def run_probe(cfg):
         tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
         items2, total2 = extract_items(call_api(cfg, op, dict(params, searchDate=tomorrow), budget))
         print("내일(%s): 전체 %d건 / 게이트 있음 %d / 주기장 있음 %d" % (tomorrow, len(items2), sum(1 for i in items2 if pick(i, "gate")), sum(1 for i in items2 if pick(i, "stand"))))
+        # 시간대를 좁혀서 받으면 건수와 응답 시간이 줄어드는지 시험합니다. (지금 1시간 전 ~ 3시간 뒤)
+        nn = datetime.now(); cur = nn.hour * 60 + nn.minute
+        hhmm = lambda mm: "2400" if mm >= 1440 else "%02d%02d" % (mm // 60, mm % 60)
+        win = dict(params, searchFrom=hhmm(max(0, cur - 60)), searchTo=hhmm(min(1440, cur + 180)))
+        t1 = time.time()
+        items3, total3 = extract_items(call_api(cfg, op, win, budget, retries=0))
+        print("시간대 좁혀 받기(%s~%s): %d건 (하루 전체 %d건), 응답 시간 %.1f초" % (win["searchFrom"], win["searchTo"], len(items3), len(items), time.time() - t1))
     print("\n저장된 파일: probe_arrivals.json, probe_departures.json (인증키는 들어 있지 않습니다)")
 
 
