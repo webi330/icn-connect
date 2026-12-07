@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -202,14 +202,14 @@ def extract_items(data):
     return items, total
 
 
-def fetch_day(cfg, budget, op, date_str, timeout=None, retries=None):
+def fetch_day(cfg, budget, op, date_str, timeout=None, retries=None, frm="0000", to="2400"):
     rows, page = [], 1
     per = cfg.getint("api", "rows_per_page", fallback=1000)
     while True:
         params = {
             "pageNo": page, "numOfRows": per,
             "searchdtCode": cfg.get("api", "searchdt_code", fallback="E"),
-            "searchDate": date_str, "searchFrom": "0000", "searchTo": "2400",
+            "searchDate": date_str, "searchFrom": frm, "searchTo": to,
         }
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:                       # 제2터미널 여객기 전용 API 는 이 값이 필요 없으므로 비워 둡니다.
@@ -221,6 +221,150 @@ def fetch_day(cfg, budget, op, date_str, timeout=None, retries=None):
             break
         page += 1
     return rows
+
+
+def hhmm(m):
+    return "2400" if m >= 1440 else "%02d%02d" % (m // 60, m % 60)
+
+
+def fetch_day_sliced(cfg, budget, op, date_str):
+    """하루 전체 조회가 시간 초과일 때: 하루를 몇 시간씩 나눠서 동시에 받아 합칩니다. 한 구간이라도 실패하면 전체를 실패로 봅니다."""
+    hours = max(1, cfg.getint("api", "slice_hours", fallback=4))
+    t = cfg.getint("api", "slice_timeout_sec", fallback=20)
+    wins = [(h * 60, min(1440, (h + hours) * 60)) for h in range(0, 24, hours)]
+    merged = {}
+    with ThreadPoolExecutor(max_workers=len(wins)) as ex:
+        futs = [ex.submit(fetch_day, cfg, budget, op, date_str, t, 0, hhmm(a), hhmm(b)) for a, b in wins]
+        for f in futs:
+            for it in f.result():
+                merged[json.dumps(it, sort_keys=True, ensure_ascii=False)] = it       # 구간 경계에서 겹친 같은 항목은 하나로
+    return list(merged.values())
+
+
+def fetch_direction(cfg, budget, state, direction, op, ds, stamp):
+    """오늘 데이터 받기: 하루 전체를 한 번에 받고, 시간 초과면 시간대를 나눠서 받습니다. 어느 쪽이 되는지는 기억해 두었다가 다음 실행에 씁니다."""
+    label = "도착" if direction == "ARR" else "출발"
+    slice_on = cfg.getint("api", "slice_hours", fallback=4) > 0
+    full_gap = cfg.getint("api", "full_retry_min", fallback=30)
+    modes = state.setdefault("mode", {})
+    cur = modes.get(direction) or {}
+    try_full = True
+    if slice_on and cur.get("mode") == "sliced" and cur.get("full_try"):
+        gap = (datetime.now() - datetime.strptime(cur["full_try"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
+        try_full = gap >= full_gap                                               # 나눠 받기가 되는 동안은 일정 시간마다만 전체 조회를 다시 시험
+    full_try = cur.get("full_try", stamp)
+    if try_full:
+        try:
+            rows = fetch_day(cfg, budget, op, ds, retries=0 if slice_on else None)
+            modes[direction] = {"mode": "full", "full_try": stamp}
+            return rows
+        except ApiError as e:
+            if not slice_on or "시간 초과" not in str(e):
+                raise
+            full_try = stamp
+            log("%s 하루 전체 조회가 시간 초과되어 시간대를 나눠서 받습니다." % label)
+    rows = fetch_day_sliced(cfg, budget, op, ds)
+    modes[direction] = {"mode": "sliced", "full_try": full_try}
+    log("%s 시간대 나눠 받기 완료: %d건" % (label, len(rows)))
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# 날씨 (RKSI METAR)
+# ---------------------------------------------------------------------------
+WX_PHEN = "(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)"
+WX_RE = re.compile(r"^[-+]?(?:VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)*%s+$" % WX_PHEN)
+WX_ONLY_RE = re.compile(r"^[-+]?(?:VC)?(?:TS|SH)$")
+
+
+def parse_metar(raw, now=None):
+    """METAR 한 줄을 화면이 읽는 형태로 바꿉니다. 시각은 한국 시간(KST)으로 바꿔서 'YYYY-MM-DDTHH:MM' 으로 둡니다."""
+    raw = " ".join(str(raw).split()).rstrip("=").strip()                       # 보고서 끝 표시(=) 제거
+    m = re.search(r"(?<![0-9A-Z])(\d{2})(\d{2})(\d{2})Z(?![A-Z0-9])", raw)
+    if not m:
+        return None
+    day, hh, mi = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    now = now or datetime.now(timezone.utc)
+    y, mo = now.year, now.month
+    if day > now.day + 1:                                                        # 월초에 지난달 말일의 관측값을 읽는 경우
+        y, mo = (y - 1, 12) if mo == 1 else (y, mo - 1)
+    try:
+        obs = datetime(y, mo, day, hh, mi, tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    out = {"raw": raw, "obs": (obs + timedelta(hours=9)).strftime("%Y-%m-%dT%H:%M"), "wx": [], "wspd": None, "wgst": None, "visM": None, "cigFt": None}
+    body = raw[m.end():]
+    for stop in (" RMK", " TEMPO", " BECMG"):                                    # 예보 구간은 현재 날씨가 아니므로 제외
+        if stop in body:
+            body = body.split(stop)[0]
+    vis_done, layers = False, []
+    for tok in body.split():
+        if out["wspd"] is None:
+            wm = re.fullmatch(r"(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)", tok)
+            if wm:
+                f = 1.0 if wm.group(4) == "KT" else 1.94384
+                out["wspd"] = int(round(int(wm.group(2)) * f))
+                if wm.group(3):
+                    out["wgst"] = int(round(int(wm.group(3)) * f))
+                continue
+        if tok == "CAVOK":
+            out["visM"], vis_done = 9999, True
+            continue
+        if not vis_done:
+            if re.fullmatch(r"\d{4}", tok):
+                out["visM"], vis_done = int(tok), True
+                continue
+            sm = re.fullmatch(r"P?(\d{1,2})SM", tok)
+            if sm:
+                out["visM"], vis_done = (9999 if tok.startswith("P") else int(sm.group(1)) * 1609), True
+                continue
+        if WX_RE.match(tok) or WX_ONLY_RE.match(tok):
+            out["wx"].append(tok)
+            continue
+        cm = re.fullmatch(r"(BKN|OVC|VV)(\d{3})(?:CB|TCU)?", tok)
+        if cm:
+            layers.append(int(cm.group(2)) * 100)
+    out["cigFt"] = min(layers) if layers else None                               # 운고: 하늘의 절반 이상을 가린 가장 낮은 구름층
+    return out
+
+
+def http_text(url, timeout, retries=1):
+    req = urllib.request.Request(url, headers={"User-Agent": "icn-connect-sync/1.0", "Accept": "text/plain,application/json"})
+    last = None
+    for attempt in range(retries + 1):
+        if attempt:
+            time.sleep(2)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            last = ApiError("HTTP %s" % e.code)
+            if e.code < 500 and e.code != 429:
+                raise last
+        except urllib.error.URLError as e:
+            last = ApiError("응답 시간 초과 (%d초)" % timeout) if isinstance(e.reason, (socket.timeout, TimeoutError)) else ApiError("접속 실패: %s" % e.reason)
+        except (socket.timeout, TimeoutError):
+            last = ApiError("응답 시간 초과 (%d초)" % timeout)
+        except OSError as e:
+            last = ApiError("네트워크 오류: %s" % e)
+    raise last
+
+
+def fetch_weather(cfg):
+    """미국 항공기상센터(aviationweather.gov)에서 인천공항(RKSI)의 최신 METAR 를 받아 정리합니다. (인증키 필요 없음)"""
+    st = cfg.get("weather", "station", fallback="RKSI").strip().upper()
+    base = cfg.get("weather", "url", fallback="https://aviationweather.gov/api/data/metar").strip()
+    text = http_text("%s?%s" % (base, urllib.parse.urlencode({"ids": st, "format": "raw", "hours": 3})), cfg.getint("weather", "timeout_sec", fallback=10))
+    best = None
+    for line in text.splitlines():
+        if st not in line.upper():
+            continue
+        p = parse_metar(line)
+        if p and (best is None or p["obs"] > best["obs"]):
+            best = p
+    if best is None:
+        raise ApiError("%s 의 METAR 를 찾지 못했습니다" % st)
+    return best
 
 
 # ---------------------------------------------------------------------------
@@ -325,10 +469,13 @@ def run_sync(cfg):
     back = cfg.getint("filter", "days_back", fallback=1)
     ahead = cfg.getint("filter", "days_ahead", fallback=1)
     refresh_min = cfg.getint("limits", "neighbor_refresh_min", fallback=180)    # 어제, 내일 데이터는 이 간격(분)마다만 다시 받음
-    stale_max = cfg.getint("limits", "stale_max_min", fallback=30)               # 오늘 데이터 갱신에 실패했을 때 이전 값을 쓸 수 있는 최대 시간(분)
+    stale_max = cfg.getint("limits", "stale_max_min", fallback=30)               # 갱신에 실패했을 때 이전 값을 쓸 수 있는 최대 시간(분)
     fresh_sec = cfg.getint("limits", "skip_if_fresh_sec", fallback=cfg.getint("limits", "skip_if_fresh_min", fallback=4) * 60)   # 방금 받은 값이 이 시간(초) 안이면 다시 부르지 않음
     retry_gap = cfg.getint("limits", "retry_gap_min", fallback=10)               # 어제, 내일 데이터 받기에 실패하면 이 시간(분) 동안은 다시 시도하지 않음
     nb_timeout = cfg.getint("api", "neighbor_timeout_sec", fallback=15)          # 어제, 내일 데이터는 덜 급하므로 짧게 기다리고 다시 시도하지 않음
+    wx_on = cfg.getboolean("weather", "enabled", fallback=True)
+    wx_refresh = cfg.getint("weather", "refresh_min", fallback=5)                # METAR 는 30분마다 나오지만 특보(SPECI)를 놓치지 않도록 자주 확인
+    wx_stale = cfg.getint("weather", "stale_max_min", fallback=360)
     ops = {"ARR": cfg.get("api", "arrivals_op"), "DEP": cfg.get("api", "departures_op")}
     now = datetime.now()
     today = now.date()
@@ -340,6 +487,7 @@ def run_sync(cfg):
         if k not in keys or not isinstance(cache[k], dict) or "flights" in cache[k]:
             del cache[k]
     tried = state.setdefault("tried", {})
+    state.setdefault("mode", {})
     stamp = now.strftime("%Y-%m-%dT%H:%M:%S")
     parse = lambda t: datetime.strptime(t, "%Y-%m-%dT%H:%M:%S")
     age = lambda got: (now - parse(got["at"])).total_seconds() / 60
@@ -354,12 +502,15 @@ def run_sync(cfg):
         t = tried.get(ds + direction)                                            # 최근에 실패했으면 잠시 쉼
         return not (t and (now - parse(t)).total_seconds() / 60 < retry_gap)
 
-    # 1) 오늘 데이터: 도착과 출발을 동시에 받아서 기다리는 시간을 줄입니다.
+    # 1) 오늘 데이터와 날씨를 동시에 받아서 기다리는 시간을 줄입니다.
     todo = [d for d in ("ARR", "DEP") if due(today_ds, d)]
+    wx_old = state.get("weather")
+    wx_due = wx_on and (not wx_old or age(wx_old) >= wx_refresh)
     failed_today = False
-    if todo:
-        with ThreadPoolExecutor(max_workers=len(todo)) as ex:
-            futs = {d: ex.submit(fetch_day, cfg, budget, ops[d], today_ds) for d in todo}
+    if todo or wx_due:
+        with ThreadPoolExecutor(max_workers=len(todo) + (1 if wx_due else 0)) as ex:
+            futs = {d: ex.submit(fetch_direction, cfg, budget, state, d, ops[d], today_ds, stamp) for d in todo}
+            wf = ex.submit(fetch_weather, cfg) if wx_due else None
             for d, fut in futs.items():
                 try:
                     cache[today_ds][d] = {"at": stamp, "flights": normalize(fut.result(), d, cfg)}
@@ -367,6 +518,12 @@ def run_sync(cfg):
                     failed_today = True
                     problems.append("%s %s: %s" % (today_ds, d, e))
                     log("%s %s 갱신 실패: %s" % (today_ds, "도착" if d == "ARR" else "출발", e))
+            if wf is not None:
+                try:
+                    state["weather"] = {"at": stamp, "data": wf.result()}
+                    log("날씨(METAR) 갱신: %s KST %s" % (state["weather"]["data"]["obs"][11:], state["weather"]["data"]["raw"][:80]))
+                except (ApiError, OSError, ValueError) as e:
+                    log("날씨(METAR) 갱신 실패(이전 값 사용): %s" % e)
     skipped = [d for d in ("ARR", "DEP") if d not in todo]
 
     # 2) 어제와 내일 데이터: 오늘 데이터가 정상일 때만 받습니다. (API 가 느릴 때 실행이 더 길어지는 것을 막음)
@@ -415,6 +572,9 @@ def run_sync(cfg):
         "terminal": "T2",
         "flights": flights,
     }
+    wx = state.get("weather")
+    if wx_on and wx and age(wx) <= wx_stale:
+        payload["weather"] = wx["data"]                                         # 화면의 ICN Current weather 칸이 읽는 값
     write_data_js(out_path(cfg), payload)
     save_state(state)
     if skipped:
@@ -422,6 +582,8 @@ def run_sync(cfg):
     no_reg = sum(1 for f in flights if not f["reg"])
     no_gate = sum(1 for f in flights if not f["gate"])
     log("완료: T2 항공편 %d건 (등록기호 없음 %d건, 게이트 미배정 %d건), 오늘 호출 %d/%d회, 소요 %.0f초%s" % (len(flights), no_reg, no_gate, budget.calls, budget.limit, time.time() - started, " (일부 갱신 실패)" if problems else ""))
+    if problems:
+        print("::warning title=일부 갱신 실패::%s" % "; ".join(problems[-3:]).replace("\n", " "))     # GitHub 실행 화면에 경고로 표시 (실행은 성공 처리)
     if flights and no_reg == len(flights):
         log("경고: 등록기호가 모두 비어 있습니다. --probe 로 필드 이름을 확인해 주세요.")
     if not flights:
@@ -508,6 +670,13 @@ def run_probe(cfg):
             print("시간대 좁혀 받기(%s~%s): %d건 (하루 전체 %d건), 응답 시간 %.1f초" % (win["searchFrom"], win["searchTo"], len(items3), len(items), time.time() - t1))
         except (ApiError, BudgetExceeded) as e:
             print("추가 시험 중 실패: %s" % e)
+    print("\n===== 날씨(METAR) 시험 =====")
+    try:
+        w = fetch_weather(cfg)
+        print("관측 %s KST / 바람 %s kt (돌풍 %s) / 시정 %s m / 운고 %s ft / 현상 %s" % (w["obs"].replace("T", " "), w["wspd"], w["wgst"], w["visM"], w["cigFt"], " ".join(w["wx"]) or "없음"))
+        print("원문:", w["raw"])
+    except (ApiError, OSError, ValueError) as e:
+        print("실패: %s" % e)
     print("\n===== 진단 요약 =====")
     for x in summary:
         print(" ", x)
