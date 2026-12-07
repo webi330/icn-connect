@@ -242,30 +242,44 @@ def fetch_day_sliced(cfg, budget, op, date_str):
 
 
 def fetch_direction(cfg, budget, state, direction, op, ds, stamp):
-    """오늘 데이터 받기: 하루 전체를 한 번에 받고, 시간 초과면 시간대를 나눠서 받습니다. 어느 쪽이 되는지는 기억해 두었다가 다음 실행에 씁니다."""
+    """오늘 데이터 받기: 하루 전체를 한 번에 받고, 시간 초과면 시간대를 나눠서 받습니다. 어느 쪽이 되는지는 기억해 두었다가 다음 실행에 씁니다.
+    나눠 받기도 실패하면 한동안(slice_backoff_min) 나눠 받지 않습니다. (응답이 없는 서버에 요청을 쏟아붓지 않기 위해)"""
     label = "도착" if direction == "ARR" else "출발"
     slice_on = cfg.getint("api", "slice_hours", fallback=4) > 0
     full_gap = cfg.getint("api", "full_retry_min", fallback=30)
+    off_gap = cfg.getint("api", "slice_backoff_min", fallback=30)
     modes = state.setdefault("mode", {})
     cur = modes.get(direction) or {}
+    now = datetime.now()
+    since = lambda t: (now - datetime.strptime(t, "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60 if t else 1e9
+    can_slice = slice_on and since(cur.get("slice_off")) >= off_gap
     try_full = True
-    if slice_on and cur.get("mode") == "sliced" and cur.get("full_try"):
-        gap = (datetime.now() - datetime.strptime(cur["full_try"], "%Y-%m-%dT%H:%M:%S")).total_seconds() / 60
-        try_full = gap >= full_gap                                               # 나눠 받기가 되는 동안은 일정 시간마다만 전체 조회를 다시 시험
+    if can_slice and cur.get("mode") == "sliced" and cur.get("full_try"):
+        try_full = since(cur["full_try"]) >= full_gap                            # 나눠 받기가 되는 동안은 일정 시간마다만 전체 조회를 다시 시험
     full_try = cur.get("full_try", stamp)
+    t0 = time.time()
     if try_full:
         try:
             rows = fetch_day(cfg, budget, op, ds, retries=0 if slice_on else None)
             modes[direction] = {"mode": "full", "full_try": stamp}
+            if cur.get("slice_off"):
+                modes[direction]["slice_off"] = cur["slice_off"]
+            log("%s 하루 전체 조회 성공: %d건, %.1f초" % (label, len(rows), time.time() - t0))
             return rows
         except ApiError as e:
-            if not slice_on or "시간 초과" not in str(e):
+            if not can_slice or "시간 초과" not in str(e):
                 raise
             full_try = stamp
             log("%s 하루 전체 조회가 시간 초과되어 시간대를 나눠서 받습니다." % label)
-    rows = fetch_day_sliced(cfg, budget, op, ds)
+    t1 = time.time()
+    try:
+        rows = fetch_day_sliced(cfg, budget, op, ds)
+    except ApiError:
+        modes[direction] = {"mode": "full", "full_try": stamp, "slice_off": stamp}
+        log("%s 시간대 나눠 받기도 실패했습니다. %d분 동안은 나눠 받지 않고 하루 전체 조회만 시도합니다." % (label, off_gap))
+        raise
     modes[direction] = {"mode": "sliced", "full_try": full_try}
-    log("%s 시간대 나눠 받기 완료: %d건" % (label, len(rows)))
+    log("%s 시간대 나눠 받기 완료: %d건, %.1f초" % (label, len(rows), time.time() - t1))
     return rows
 
 
@@ -473,6 +487,8 @@ def clean_state(st):
             v = mode[k]
             if not (isinstance(v, dict) and v.get("mode") in ("full", "sliced") and _ts_ok(v.get("full_try"))):
                 del mode[k]
+            elif v.get("slice_off") is not None and not _ts_ok(v.get("slice_off")):
+                v.pop("slice_off", None)
     wx = st.get("wxcache")
     if wx is not None and not (isinstance(wx, dict) and _ts_ok(wx.get("at")) and isinstance(wx.get("data"), dict)):
         st.pop("wxcache", None)
@@ -622,11 +638,14 @@ def run_sync(cfg):
         "terminal": "T2",
         "flights": flights,
     }
+    src = {d.lower(): cache[today_ds][d]["at"][:16] for d in ("ARR", "DEP") if d in cache.get(today_ds, {})}
+    payload["sources"] = src                                                    # 도착, 출발 데이터를 각각 언제 받았는지 (화면은 쓰지 않고, 점검용)
     wx = state.get("wxcache")
     if wx_on and wx and age(wx) <= wx_stale:
         payload["weather"] = wx["data"]                                         # 화면의 ICN Current weather 칸이 읽는 값
     write_data_js(out_path(cfg), payload)
     save_state(state)
+    log("데이터 기준 시각: 도착 %s (%d분 전), 출발 %s (%d분 전)" % (cache[today_ds]["ARR"]["at"][11:16], age(cache[today_ds]["ARR"]), cache[today_ds]["DEP"]["at"][11:16], age(cache[today_ds]["DEP"])))
     if skipped:
         log("방금 받은 값이 있어서 %s 조회는 이번에 건너뜁니다. (%d초 이내)" % ("도착, 출발" if len(skipped) == 2 else ("도착" if skipped[0] == "ARR" else "출발"), fresh_sec))
     no_reg = sum(1 for f in flights if not f["reg"])
