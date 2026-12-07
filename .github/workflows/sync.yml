@@ -2,7 +2,7 @@ name: ICN CONNECT 데이터 갱신
 
 on:
   schedule:
-    # 외부 서비스가 5분마다 실행을 요청하고 있어서, GitHub 예약은 15분 간격의 보조용입니다.
+    # 외부 서비스가 주기적으로 실행을 요청하고 있어서, GitHub 예약은 15분 간격의 보조용입니다.
     # (둘이 겹쳐도 방금 받은 값이 있으면 API 를 다시 부르지 않습니다)
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
@@ -35,10 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: 이전 상태와 이전 데이터 가져오기
         run: |
           mkdir -p site
@@ -66,7 +62,7 @@ jobs:
             *)     ARG="";        TITLE="데이터 갱신 결과" ;;
           esac
           rc=0
-          python icn_gate_sync.py --config config.github.ini $ARG > run_out.txt 2>&1 || rc=$?
+          python3 icn_gate_sync.py --config config.github.ini $ARG > run_out.txt 2>&1 || rc=$?
           cat run_out.txt
           { echo "## $TITLE"; echo '```'; cat run_out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
