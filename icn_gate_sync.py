@@ -62,6 +62,16 @@ FIELDS = {
 }
 
 
+# 공공데이터포털 표준 오류 코드 (인증키, 승인, 한도 문제를 바로 알아볼 수 있게 설명을 붙입니다)
+API_ERRORS = {
+    "01": "서비스 내부 오류", "02": "데이터베이스 오류", "03": "조회된 데이터가 없습니다", "04": "서버 연결 오류(HTTP)",
+    "05": "서비스 연결 시간 초과(제공 기관 서버의 응답 지연)", "10": "요청 변수가 잘못되었습니다", "11": "필수 요청 변수가 없습니다",
+    "12": "해당 서비스를 찾을 수 없습니다(호출 주소 확인)", "20": "서비스 접근이 거부되었습니다(활용신청 승인 여부 확인)",
+    "21": "인증키가 일시적으로 사용 중지되었습니다", "22": "하루 호출 한도를 넘었습니다", "30": "등록되지 않은 인증키입니다(인증키 확인)",
+    "31": "활용 기간이 만료되었습니다", "32": "등록되지 않은 IP 입니다", "33": "서명되지 않은 호출입니다", "99": "알 수 없는 오류",
+}
+
+
 class ApiError(Exception):
     pass
 
@@ -165,11 +175,16 @@ def call_api(cfg, op, params, budget=None, timeout=None, retries=None):
     try:
         data = json.loads(text)
     except ValueError:
+        xm = re.search(r"<returnReasonCode>\s*(\d+)\s*</returnReasonCode>", text)       # 인증키 문제 등은 XML 로 옵니다
+        am = re.search(r"<returnAuthMsg>\s*([^<]+?)\s*</returnAuthMsg>", text) or re.search(r"<errMsg>\s*([^<]+?)\s*</errMsg>", text)
+        if xm:
+            code = xm.group(1).zfill(2)
+            raise ApiError("API 오류 %s: %s%s" % (code, API_ERRORS.get(code, ""), " [%s]" % am.group(1) if am else ""))
         raise ApiError("JSON이 아닌 응답입니다: %s" % mask(text[:300].replace("\n", " "), key))
     header = (data.get("response") or {}).get("header") or {}
     code = str(header.get("resultCode", ""))
     if code and code not in ("00", "0"):
-        raise ApiError("API 오류 %s: %s" % (code, header.get("resultMsg", "")))
+        raise ApiError("API 오류 %s: %s%s" % (code, API_ERRORS.get(code.zfill(2), ""), " [%s]" % header.get("resultMsg") if header.get("resultMsg") else ""))
     return data
 
 
@@ -413,62 +428,98 @@ def run_sync(cfg):
         log("경고: T2 항공편이 0건입니다. terminal_values 와 응답 필드를 --probe 로 확인해 주세요.")
 
 
-def run_probe(cfg):
-    state = {}
-    budget = Budget(state, 10)
-    today = datetime.now().strftime("%Y%m%d")
-    for label, key in (("도착", "arrivals_op"), ("출발", "departures_op")):
-        op = cfg.get("api", key)
-        print("\n===== %s (%s) =====" % (label, op))
-        params = {"pageNo": 1, "numOfRows": 1000, "searchDate": today, "searchFrom": "0000", "searchTo": "2400"}
+def probe_sweep(cfg, op, today, budget):
+    """한 번에 받는 건수를 바꿔 가며(10, 100, 1000) 응답 시간을 잽니다. 실패해도 다음 크기로 계속 진행합니다."""
+    best = None
+    for n in (10, 100, 1000):
+        params = {"pageNo": 1, "numOfRows": n, "searchDate": today, "searchFrom": "0000", "searchTo": "2400"}
         poc = cfg.get("api", "passenger_or_cargo", fallback="P").strip()
         if poc:
             params["passengerOrCargo"] = poc
         t0 = time.time()
-        data = call_api(cfg, op, params, budget, retries=0)
-        print("응답 시간(하루 전체): %.1f초" % (time.time() - t0))
+        try:
+            data = call_api(cfg, op, params, budget, timeout=(45 if n == 10 else 25), retries=0)
+            items, total = extract_items(data)
+            print("  %4d건 요청: 성공  %5.1f초  (받은 건수 %d, 전체 %d)" % (n, time.time() - t0, len(items), total))
+            best = (n, data, params)
+        except (ApiError, BudgetExceeded) as e:
+            print("  %4d건 요청: 실패  %5.1f초  %s" % (n, time.time() - t0, e))
+    return best
+
+
+def run_probe(cfg):
+    state = {}
+    budget = Budget(state, 60)
+    today = datetime.now().strftime("%Y%m%d")
+    summary = []
+    for label, key in (("도착", "arrivals_op"), ("출발", "departures_op")):
+        op = cfg.get("api", key)
+        print("\n===== %s (%s) =====" % (label, op))
+        print("응답 시간 점검 (한 번에 받는 건수를 바꿔 가며, 10건은 최대 45초, 나머지는 25초까지 기다림):")
+        best = probe_sweep(cfg, op, today, budget)
+        if best is None:
+            print("-> 어떤 크기로도 응답을 받지 못했습니다. 분석할 데이터가 없습니다.")
+            summary.append("%s: 모두 실패" % label)
+            continue
+        n, data, params = best
+        summary.append("%s: 최대 %d건까지 성공" % (label, n))
         items, total = extract_items(data)
-        print("전체 건수(totalCount):", total, " / 이번에 받은 건수:", len(items))
+        print("분석에 사용한 응답: %d건 요청, 받은 건수 %d, 전체 건수(totalCount) %d" % (n, len(items), total))
         with open(os.path.join(HERE, "probe_%s.json" % ("arrivals" if key.startswith("arr") else "departures")), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         if not items:
             continue
-        print("응답 필드:", ", ".join(items[0].keys()))
-        print("첫 항목 예시:")
-        print(json.dumps(items[0], ensure_ascii=False, indent=2))
-        print("터미널 값 분포:", dict(Counter(pick(i, "terminal") for i in items)))
-        print("필드 매핑 결과(받은 %d건 중 값이 있는 건수):" % len(items))
-        for name in ("flight", "gate", "terminal", "apt_code", "sched", "est", "actual", "reg", "type", "remark"):
-            print("  %-9s %3d건  예: %s" % (name, sum(1 for i in items if pick(i, name)), next((pick(i, name) for i in items if pick(i, name)), "-")))
-        print("현황(remark) 값 분포:", dict(Counter(pick(i, "remark") for i in items)))
-        print("기종 코드 분포:", dict(Counter(pick(i, "type") for i in items).most_common(30)))
-        gates = sorted(set(pick(i, "gate") for i in items if pick(i, "gate")))
-        stands = sorted(set(pick(i, "stand") for i in items if pick(i, "stand")))
-        print("게이트번호 값 (%d종): %s" % (len(gates), ", ".join(gates)))
-        print("주기장 값 (%d종): %s" % (len(stands), ", ".join(stands)))
-        diff = [(pick(i, "flight"), pick(i, "gate"), pick(i, "stand")) for i in items if pick(i, "gate") != pick(i, "stand")]
-        print("게이트와 주기장이 다른 항목: %d건, 예: %s" % (len(diff), diff[:6]))
-        print("게이트 없음: %d건 / 등록기호 없음: %d건" % (sum(1 for i in items if not pick(i, "gate")), sum(1 for i in items if not pick(i, "reg"))))
-        now = datetime.now()
+        try:
+            print("응답 필드:", ", ".join(items[0].keys()))
+            print("첫 항목 예시:")
+            print(json.dumps(items[0], ensure_ascii=False, indent=2))
+            print("터미널 값 분포:", dict(Counter(pick(i, "terminal") for i in items)))
+            print("필드 매핑 결과(받은 %d건 중 값이 있는 건수):" % len(items))
+            for name in ("flight", "gate", "terminal", "apt_code", "sched", "est", "actual", "reg", "type", "remark"):
+                print("  %-9s %3d건  예: %s" % (name, sum(1 for i in items if pick(i, name)), next((pick(i, name) for i in items if pick(i, name)), "-")))
+            print("현황(remark) 값 분포:", dict(Counter(pick(i, "remark") for i in items)))
+            print("기종 코드 분포:", dict(Counter(pick(i, "type") for i in items).most_common(30)))
+            gates = sorted(set(pick(i, "gate") for i in items if pick(i, "gate")))
+            stands = sorted(set(pick(i, "stand") for i in items if pick(i, "stand")))
+            print("게이트번호 값 (%d종): %s" % (len(gates), ", ".join(gates)))
+            print("주기장 값 (%d종): %s" % (len(stands), ", ".join(stands)))
+            diff = [(pick(i, "flight"), pick(i, "gate"), pick(i, "stand")) for i in items if pick(i, "gate") != pick(i, "stand")]
+            print("게이트와 주기장이 다른 항목: %d건, 예: %s" % (len(diff), diff[:6]))
+            print("게이트 없음: %d건 / 등록기호 없음: %d건" % (sum(1 for i in items if not pick(i, "gate")), sum(1 for i in items if not pick(i, "reg"))))
+            now = datetime.now()
 
-        def mins(i):
-            t = parse_dt(pick(i, "est") or pick(i, "sched"))
-            return None if not t else (datetime.strptime(t, "%Y-%m-%dT%H:%M") - now).total_seconds() / 60
+            def mins(i):
+                t = parse_dt(pick(i, "est") or pick(i, "sched"))
+                return None if not t else (datetime.strptime(t, "%Y-%m-%dT%H:%M") - now).total_seconds() / 60
 
-        print("지금(%s) 기준 앞으로 남은 항공편의 게이트/주기장 배정 현황:" % now.strftime("%H:%M"))
-        for lo, hi, label in ((0, 120, "0~2시간 뒤"), (120, 240, "2~4시간 뒤"), (240, 480, "4~8시간 뒤"), (480, 100000, "8시간 이후")):
-            sel = [i for i in items if mins(i) is not None and lo <= mins(i) < hi]
-            print("  %-10s 전체 %3d건 / 게이트 있음 %3d / 주기장 있음 %3d" % (label, len(sel), sum(1 for i in sel if pick(i, "gate")), sum(1 for i in sel if pick(i, "stand"))))
-        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
-        items2, total2 = extract_items(call_api(cfg, op, dict(params, searchDate=tomorrow), budget))
-        print("내일(%s): 전체 %d건 / 게이트 있음 %d / 주기장 있음 %d" % (tomorrow, len(items2), sum(1 for i in items2 if pick(i, "gate")), sum(1 for i in items2 if pick(i, "stand"))))
-        # 시간대를 좁혀서 받으면 건수와 응답 시간이 줄어드는지 시험합니다. (지금 1시간 전 ~ 3시간 뒤)
-        nn = datetime.now(); cur = nn.hour * 60 + nn.minute
-        hhmm = lambda mm: "2400" if mm >= 1440 else "%02d%02d" % (mm // 60, mm % 60)
-        win = dict(params, searchFrom=hhmm(max(0, cur - 60)), searchTo=hhmm(min(1440, cur + 180)))
-        t1 = time.time()
-        items3, total3 = extract_items(call_api(cfg, op, win, budget, retries=0))
-        print("시간대 좁혀 받기(%s~%s): %d건 (하루 전체 %d건), 응답 시간 %.1f초" % (win["searchFrom"], win["searchTo"], len(items3), len(items), time.time() - t1))
+            print("지금(%s) 기준 앞으로 남은 항공편의 게이트/주기장 배정 현황:" % now.strftime("%H:%M"))
+            for lo, hi, label in ((0, 120, "0~2시간 뒤"), (120, 240, "2~4시간 뒤"), (240, 480, "4~8시간 뒤"), (480, 100000, "8시간 이후")):
+                sel = [i for i in items if mins(i) is not None and lo <= mins(i) < hi]
+                print("  %-10s 전체 %3d건 / 게이트 있음 %3d / 주기장 있음 %3d" % (label, len(sel), sum(1 for i in sel if pick(i, "gate")), sum(1 for i in sel if pick(i, "stand"))))
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
+            items2, total2 = extract_items(call_api(cfg, op, dict(params, searchDate=tomorrow), budget))
+            print("내일(%s): 전체 %d건 / 게이트 있음 %d / 주기장 있음 %d" % (tomorrow, len(items2), sum(1 for i in items2 if pick(i, "gate")), sum(1 for i in items2 if pick(i, "stand"))))
+            # 시간대를 좁혀서 받으면 건수와 응답 시간이 줄어드는지 시험합니다. (지금 1시간 전 ~ 3시간 뒤)
+            nn = datetime.now(); cur = nn.hour * 60 + nn.minute
+            hhmm = lambda mm: "2400" if mm >= 1440 else "%02d%02d" % (mm // 60, mm % 60)
+            win = dict(params, searchFrom=hhmm(max(0, cur - 60)), searchTo=hhmm(min(1440, cur + 180)))
+            t1 = time.time()
+            items3, total3 = extract_items(call_api(cfg, op, win, budget, retries=0))
+            print("시간대 좁혀 받기(%s~%s): %d건 (하루 전체 %d건), 응답 시간 %.1f초" % (win["searchFrom"], win["searchTo"], len(items3), len(items), time.time() - t1))
+        except (ApiError, BudgetExceeded) as e:
+            print("추가 시험 중 실패: %s" % e)
+    print("\n===== 진단 요약 =====")
+    for x in summary:
+        print(" ", x)
+    if all("모두 실패" in x for x in summary):
+        print("-> 출발과 도착 모두 응답이 없습니다. 공공데이터 서버가 느리거나, GitHub 서버에서의 접속이 막혀 있을 수 있습니다.")
+        print("   내 PC 브라우저에서 같은 주소(건수 10건)를 열어 응답 시간을 비교해 보세요.")
+    elif any("모두 실패" in x for x in summary):
+        print("-> 한쪽 조회만 응답이 없습니다. 해당 조회가 느린 것입니다.")
+    elif any("최대 1000건" not in x for x in summary):
+        print("-> 건수를 줄이면 응답이 옵니다. config 의 rows_per_page 를 줄이는 방법을 검토할 수 있습니다.")
+    else:
+        print("-> 1000건 요청도 성공했습니다. 위의 응답 시간이 20초 안쪽인지 확인하세요.")
     print("\n저장된 파일: probe_arrivals.json, probe_departures.json (인증키는 들어 있지 않습니다)")
 
 
