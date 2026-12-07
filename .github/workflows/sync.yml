@@ -25,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     env:
       MODE: ${{ github.event.inputs.mode || 'sync' }}
       TZ: Asia/Seoul
@@ -68,18 +68,33 @@ jobs:
           exit $rc
 
       - name: 페이지 파일 묶기
+        id: upload
         if: env.MODE != 'probe'
+        continue-on-error: true
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
       - name: 페이지 게시
         id: deployment
-        if: env.MODE != 'probe'
+        if: env.MODE != 'probe' && steps.upload.outcome == 'success'
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-      - name: 갱신 실패 표시
-        if: steps.sync.outcome == 'failure'
+      # GitHub 쪽 일시적인 오류("No artifacts named github-pages were found" 등)로 게시가 실패하면 한 번 더 시도합니다.
+      - name: 게시 실패 시 잠시 대기
+        if: env.MODE != 'probe' && steps.upload.outcome == 'success' && steps.deployment.outcome == 'failure'
+        run: sleep 20
+
+      - name: 페이지 다시 게시
+        id: deployment2
+        if: env.MODE != 'probe' && steps.upload.outcome == 'success' && steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: 실패 표시
+        if: steps.sync.outcome == 'failure' || steps.upload.outcome == 'failure' || (steps.deployment.outcome == 'failure' && steps.deployment2.outcome != 'success')
         run: |
-          echo "이번 데이터 갱신은 실패했습니다. 이전에 받은 데이터와 호출 횟수를 그대로 게시했습니다."
+          echo "이번 실행은 실패했습니다. 데이터 갱신=${{ steps.sync.outcome }}, 파일 묶기=${{ steps.upload.outcome }}, 게시=${{ steps.deployment.outcome }}, 다시 게시=${{ steps.deployment2.outcome }}"
+          echo "데이터 갱신만 실패했다면 이전에 받은 데이터와 호출 횟수를 그대로 게시한 상태입니다."
           exit 1
