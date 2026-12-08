@@ -538,7 +538,7 @@ footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; justify-c
 <div class="util">
   <div class="wrap">
     <span>ICNACS</span>
-    <span class="meta" id="updated">Not updated yet</span>
+    <span><span class="meta" id="updated">Not updated yet</span> <button type="button" id="gateUpdate">Update</button> <span class="meta" id="gateUpdateStatus" role="status"></span></span>
   </div>
 </div>
 
@@ -965,6 +965,8 @@ function addDays(dateStr, n) {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
+let manualGateData = null;
+
 const Api = {
   // 오늘 00:00 을 기준으로 한 분(minute) 값의 항공편 목록 (어제~내일)
   async flights() {
@@ -983,7 +985,7 @@ const Api = {
       }
       return out;
     }
-    const d = await loadDataFile();
+    const d = manualGateData ??= await loadDataFile();
     state.meta = d;
     return (d.flights || []).map(f => {
       if (f.aptName) CITY[f.apt] = f.aptName;
@@ -1263,7 +1265,7 @@ function scrollToNow(smooth) {
 }
 
 /* 불러오기: 표시 구간은 항상 지금부터 3시간 전 ~ 24시간 뒤입니다. */
-async function load(first) {
+async function load(first, preserveOnFailure = false) {
   try {
     const nd = new Date();
     state.now = nd.getHours() * 60 + nd.getMinutes();
@@ -1287,21 +1289,21 @@ async function load(first) {
     
     if (!$("#viewConn").hidden && cb.records.length) cbRender();
   } catch (err) {
+    if (preserveOnFailure) throw err;
     gantt.innerHTML = `<div class="empty">Could not load the gate data. ${esc(err.message || "")} Please check the connection and try again.</div>`;
   }
 }
 
 function updateStamp() {
   const el = $("#updated");
-  let t = new Date(), stale = false, every = 5;
+  let t = new Date(Date.now() + 9 * 3600000), stale = false;
   if (!CONFIG.useMock && state.meta && state.meta.generatedAt) {
     const [dp, tp] = state.meta.generatedAt.split("T"); const [Y, M, D] = dp.split("-").map(Number); const [hh, mm] = tp.split(":").map(Number);
-    t = new Date(Y, M - 1, D, hh, mm);
-    every = state.meta.intervalMin || 5;
-    stale = (Date.now() - t.getTime()) > Math.max(15, every * 3) * 60000;
+    t = new Date(Date.UTC(Y, M - 1, D, hh, mm));
+    stale = Date.now() - (t.getTime() - 9 * 3600000) > 15 * 60000;
   }
-  const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  el.textContent = stale ? `Update delayed · Last updated ${hm} KST` : `Last updated ${hm} KST · Updated every ${every} minutes`;
+  const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
+  el.textContent = stale ? `Update delayed · Last updated ${hm} KST` : `Last updated ${hm} KST`;
   el.classList.toggle("stale", stale);
 }
 
@@ -2327,14 +2329,53 @@ window.addEventListener("hashchange", () => showView(currentView()));
 cbRender();
 showView(currentView());
 
-load(true);
+const initialGateLoad = load(true);
+$("#gateUpdate").addEventListener("click", async () => {
+  const button = $("#gateUpdate");
+  const status = $("#gateUpdateStatus");
+  button.disabled = true;
+  status.textContent = "Updating…";
+  await initialGateLoad;
+  const previous = manualGateData;
+  try {
+    if (!CONFIG.useMock) {
+      const {url, anonKey} = SB.cfg() ?? {};
+      if (!url || !anonKey) throw new Error("Refresh service is unavailable.");
+      const response = await fetch(url + "/functions/v1/gate-refresh", {
+        method: "POST", headers: {apikey: anonKey},
+        cache: "no-store", signal: AbortSignal.timeout(60000)
+      });
+      if (!response.ok) {
+        if (response.status === 429) throw new Error("Try again in a minute.");
+        throw new Error("Please try again.");
+      }
+      const data = await response.json();
+      if (!Array.isArray(data.flights) || !data.flights.length ||
+          !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(data.generatedAt) ||
+          (previous && data.generatedAt < previous.generatedAt)) throw new Error("No newer gate data received.");
+      if (!data.weather && previous?.weather) data.weather = previous.weather;
+      manualGateData = data;
+    }
+    await load(!previous, true);
+    status.textContent = "";
+  } catch (err) {
+    if (manualGateData !== previous) {
+      manualGateData = previous;
+      state.meta = previous;
+      if (previous) await load(false);
+    }
+    status.textContent = "Update failed. " + (err.message || "");
+  } finally {
+    button.disabled = false;
+  }
+});
 if (CONFIG.logoSrc) {
   const img = document.createElement("img");
   img.src = CONFIG.logoSrc; img.alt = "Delta"; img.className = "logo";
   const b = document.querySelector(".brand"); b.prepend(img); b.classList.add("has-logo");
 }
 if (!CONFIG.useMock) document.querySelector(".notice").hidden = true;
-setInterval(() => load(false), (CONFIG.useMock ? CONFIG.refreshSec : 60) * 1000);   // 파일 모드는 1분마다 data.js 를 다시 읽습니다.
+
 </script>
 </body>
 </html>
