@@ -88,7 +88,11 @@ jobs:
             fi
           done
           cd gate-data
-          git add -- data.js sync_state.json
+          for f in data.js sync_state.json; do
+            if [ -s "$f" ]; then
+              git add -f -- "$f"
+            fi
+          done
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update gate data"
             git push origin HEAD:gate-data
