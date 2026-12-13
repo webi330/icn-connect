@@ -1,6 +1,9 @@
 name: ICN CONNECT 데이터 갱신
 
 on:
+  push:
+    branches: [main]
+    paths: [index.html, .github/workflows/sync.yml]
   schedule:
     # 외부 서비스가 주기적으로 실행을 요청하고 있어서, GitHub 예약은 15분 간격의 보조용입니다.
     # (둘이 겹쳐도 방금 받은 값이 있으면 API 를 다시 부르지 않습니다)
@@ -14,7 +17,7 @@ on:
         default: sync
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -35,12 +38,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/checkout@v4
+        with:
+          ref: gate-data
+          path: gate-data
+
       - name: 이전 상태와 이전 데이터 가져오기
         run: |
           mkdir -p site
           base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
           for f in sync_state.json data.js; do
-            curl -fsSL --max-time 30 "$base/$f?t=$(date +%s)" -o "site/$f" || echo "$f 없음 (첫 실행이면 정상)"
+            if [ -s "gate-data/$f" ]; then
+              cp "gate-data/$f" "site/$f"
+            else
+              curl -fsSL --max-time 30 "$base/$f?t=$(date +%s)" -o "site/$f" || echo "$f 없음 (첫 실행이면 정상)"
+            fi
           done
 
       - name: 화면 파일 복사
@@ -66,6 +78,21 @@ jobs:
           cat run_out.txt
           { echo "## $TITLE"; echo '```'; cat run_out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
+
+      - name: 최신 차트 데이터 게시
+        if: env.MODE == 'sync'
+        run: |
+          for f in data.js sync_state.json; do
+            if [ -s "site/$f" ]; then
+              cp "site/$f" "gate-data/$f"
+            fi
+          done
+          cd gate-data
+          git add -- data.js sync_state.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update gate data"
+            git push origin HEAD:gate-data
+          fi
 
       - name: 페이지 파일 묶기
         id: upload
