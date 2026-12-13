@@ -687,17 +687,26 @@ function buildOccupancies(flights) {
   return out;
 }
 
-/* 실제 데이터: 같은 폴더의 data.js (갱신 스크립트가 5분마다 만들어 둠) 를 읽습니다. */
-function loadDataFile() {
-  return new Promise((resolve, reject) => {
-    window.ICN_DATA = null;
-    const s = document.createElement("script");
-    s.charset = "utf-8";
-    s.src = `${CONFIG.dataFile}?t=${Date.now()}`;
-    s.onload = () => { s.remove(); window.ICN_DATA ? resolve(window.ICN_DATA) : reject(new Error("The data file is empty.")); };
-    s.onerror = () => { s.remove(); reject(new Error("The data file (data.js) was not found.")); };
-    document.head.appendChild(s);
-  });
+/* Read the data branch directly so a Pages deployment cannot hold back a refresh. */
+async function loadDataFile() {
+  const liveDataUrl = "https://raw.githubusercontent.com/webi330/icn-connect/gate-data/data.js";
+  for (const url of [liveDataUrl, CONFIG.dataFile]) {
+    try {
+      const response = await fetch(`${url}?t=${Date.now()}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) continue;
+      const source = await response.text();
+      const assignment = source.match(/^\s*window\.ICN_DATA\s*=\s*([\s\S]+?)\s*;\s*$/);
+      if (!assignment) continue;
+      const data = JSON.parse(assignment[1]);
+      if (data.generatedAt && Array.isArray(data.flights)) return data;
+    } catch {
+      // Try the Pages copy if the direct request fails.
+    }
+  }
+  throw new Error("The flight data could not be loaded.");
 }
 // "2026-11-05T14:35" 형식의 한국 시각을, 선택한 날짜 00:00 기준 분(minute)으로 바꿉니다.
 function isoToMin(date, iso) {
